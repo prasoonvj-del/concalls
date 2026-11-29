@@ -919,9 +919,13 @@ def build(conf=None, log_failed=True):
                 continue
             if not cited:
                 break
+    try:  # tab write-ups: Nemotron first (no daily cap), Gemini's full models next - never a small backup model
+        tab_pool = C.Pool(quality=True)
+    except C.AIError:
+        tab_pool = bulk
     for t_i, (tab, folders) in enumerate(conf["tabs"].items(), 1):
         try:
-            brief["tabs"].append(build_tab(tab, folders, opml, conf, bulk, cache, t_i * 100000))
+            brief["tabs"].append(build_tab(tab, folders, opml, conf, tab_pool, cache, t_i * 100000, backup=bulk))
         except Exception as e:
             say(f"  {tab} tab failed: {e}")
     save_cache(cache, now_utc)
@@ -1058,7 +1062,7 @@ def tech_score(s):
     return sc + min(s["outlets"], 4) * 0.5
 
 
-def build_tab(tab, folders, opml, conf, pool, cache, offset):
+def build_tab(tab, folders, opml, conf, pool, cache, offset, backup=None):
     """A separate tab (e.g. Tech, Auto): no per-story AI tagging - stories are merged and ranked by
     coverage, then ONE AI digest. Reused while little has changed, so it costs ~1 request a run."""
     feeds = [f for f in read_opml(opml, []) if f["folder"].lower() in folders]
@@ -1095,9 +1099,16 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset):
     elif top:
         try:
             prompt = SPORTS_PROMPT if "sport" in tab.lower() else TECH_PROMPT if is_tech else TAB_PROMPT
-            text = ask_fitted(pool, prompt.format(tab=tab, n=len(top), hours=conf["hours"]),
-                              [story_line(s) if not is_tech else story_line(s).replace("] ", f"] ({s['kind']}) ", 1)
-                               for s in top], label=f"{tab} digest")
+            lines = [story_line(s) if not is_tech else story_line(s).replace("] ", f"] ({s['kind']}) ", 1) for s in top]
+            head = prompt.format(tab=tab, n=len(top), hours=conf["hours"])
+            try:
+                text = ask_fitted(pool, head, lines, label=f"{tab} digest")
+            except C.AIError:
+                if backup is None or backup is pool:
+                    raise
+                text = ask_fitted(backup, head, lines, label=f"{tab} digest (backup)")
+            if len(text.strip()) < 200:
+                raise C.AIError("the write-up came back empty")
             cache["sections"]["tab:" + tab] = {"keys": keys, "text": text, "v": TECH_V if is_tech else "",
                                                "idmap": {str(s["id"]): s["key"] for s in top}}
         except C.AIError as e:
