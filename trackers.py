@@ -495,8 +495,8 @@ def screen(idx, cache, review_limit=300, minutes=8):
                   key=lambda r: r["date"], reverse=True)[:review_limit]
     if not todo:
         return
-    try:
-        pool = C.Pool(quality=True)
+    try:  # Qwen 3.8 on Groq first (31 of 31 right in the 29 Nov test, in seconds), Nemotron and Gemini after it
+        pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b")], then=C.Pool(quality=True), wait=120)
     except C.AIError:
         return
     stop = time.time() + minutes * 60
@@ -516,7 +516,7 @@ def screen(idx, cache, review_limit=300, minutes=8):
             say(f"  pivot review stopped: {str(e)[:100]}")
             break
         for ln in text.splitlines():
-            m = re.match(r"\s*\|?\s*\**\[?(\d+)\]?\**\s*\|\s*\**(KEEP|DROP)\**\s*\|?\s*(.*)", ln, re.I)
+            m = re.match(r"\s*\|?\s*\**\[?(\d+)\]?[^|]*\|\s*\**(KEEP|DROP)\**\s*\|?\s*(.*)", ln, re.I)
             if not m or int(m.group(1)) >= len(batch):
                 continue
             r = batch[int(m.group(1))]
@@ -800,6 +800,16 @@ def market_fx():
 
 # ============================================================================ week in review
 
+def _review_pool(pool):
+    """Reviews that join a week's or month's stories: MiniMax M3.1 (most thorough storylines in the 29 Nov test),
+    then Nemotron, then Gemini's full models, then whatever the run was using."""
+    try:
+        return C.Pool.picked([("nvidia", "minimaxai/minimax-m3.1-flash"), ("nvidia", "nvidia/nemotron-3-ultra-550b-a55b")],
+                             then=C.Pool(quality=True), wait=360)
+    except C.AIError:
+        return pool or C.Pool()
+
+
 def weekly_review(pool=None):
     """Once a week (first run on/after Sunday 18:00 IST): a review of the week's briefs."""
     now = dt.datetime.now(IST)
@@ -836,7 +846,7 @@ def weekly_review(pool=None):
         prev = _section(data["reviews"][0]["html"], "Into next week")
         if prev:
             notes.append("### LAST WEEK'S WATCH-LIST\n" + prev)
-    pool = pool or C.Pool()
+    pool = _review_pool(pool)
     say("\nWriting the week in review ...")
     import news
     text = news.ask_fitted(pool, REVIEW_PROMPT.format(start=start.strftime("%d %b"), end=week_end.strftime("%d %b")),
@@ -905,7 +915,7 @@ def period_reviews(pool=None):
             sc = scorecard(m_start, last_month_end)
             if sc:
                 notes.insert(0, "### MARKET SCORECARD (closing prices, change over the month)\n" + _sc_text(sc))
-            pool = pool or C.Pool()
+            pool = _review_pool(pool)
             label = m_start.strftime("%B %Y")
             say(f"\nWriting the monthly review for {label} ...")
             text = news.ask_fitted(pool, PERIOD_PROMPT.format(kind="MONTHLY", label=label, unit="month", steps="Week by week", step="week"), notes, label="monthly review")
@@ -928,7 +938,7 @@ def period_reviews(pool=None):
                 qsc = scorecard(q0, last_month_end)
                 if qsc:
                     notes.insert(0, "### MARKET SCORECARD (closing prices, change over the quarter)\n" + _sc_text(qsc))
-                pool = pool or C.Pool()
+                pool = _review_pool(pool)
                 say(f"\nWriting the quarterly review for {q_key} ...")
                 text = news.ask_fitted(pool, PERIOD_PROMPT.format(kind="QUARTERLY", label=q_key, unit="quarter", steps="Month by month", step="month"), notes, label="quarterly review")
                 one, text = _split_one(text, "quarter")
@@ -1000,7 +1010,7 @@ def month_so_far(pool=None):
         notes.append("### Pivots recorded this month\n" + "\n".join(
             f"- {p['date']} {p['company']}: {p['what']}" + (f" ({p['why']})" if p.get("why") else "") for p in piv[:60]))
     import news
-    pool = pool or C.Pool()
+    pool = _review_pool(pool)
     label = f"{m_start.strftime('%B %Y')} so far (to {end.strftime('%d %b')})"
     say(f"\nWriting the month so far: {label} ...")
     text = news.ask_fitted(pool, PERIOD_PROMPT.format(kind="MONTH-SO-FAR", label=label, unit="month", steps="Week by week",

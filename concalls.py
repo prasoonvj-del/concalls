@@ -608,6 +608,31 @@ class Pool:
         self.down = {}
         self.pause = self.primary.pause
 
+    @classmethod
+    def picked(cls, specs, then=None, wait=300):
+        """A chain of specific models first - e.g. [("backup", "qwen/qwen3.8-27b")] - then `then`'s own chain.
+        Each model uses its provider's own free allowance; a missing key or a refusal just moves down the chain."""
+        p = cls.__new__(cls)
+        chain = []
+        for sec, model in specs:
+            try:
+                a = AI(sec)
+            except AIError:
+                continue
+            if a.provider in cls.dead or a.provider.lower() in cls.dead:
+                continue
+            a.model, a.backups, a.patient, a.max_wait = model, [], False, wait
+            chain.append(a)
+        rest = list(then.chain) if then is not None else []
+        p.chain = chain + rest or rest
+        if not p.chain:
+            raise AIError("no AI available")
+        p.down = {}
+        p.pause = (then.pause if then is not None else chain[0].pause)
+        p.primary = (then.primary if then is not None else chain[0])
+        p.mistral = p.backup = p.sambanova = None
+        return p
+
     def providers(self):
         """Who to try, in order, right now."""
         now = time.time()
