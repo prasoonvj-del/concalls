@@ -33,12 +33,15 @@ For each theme it is in, give its LAYER in that theme's value chain:
     strips, castings, cables' raw materials, specialty chemicals, PCBs, magnets)
 
 Include a theme only when the material shows a real, current business link (products sold, orders, revenue) - not a
-plan mentioned once, and not a general sector the company is merely part of. Most companies are in 0-2 themes.
+plan mentioned once, and not a general sector the company is merely part of. Lenders, insurers, brokers and IT /
+software services companies supply no theme (financing EVs or writing AI software does not count). Most companies
+are in 0-2 themes.
 "what": what it supplies to that theme, in plain words, max 9 words (e.g. "shunt resistors for battery management").
 "share": the share of its revenue from that theme only if the material states it (a number), else "?".
 
-Answer one line per theme, nothing else (no line for companies in no theme):
+Answer one line per theme, nothing else (no line for companies in no theme), in exactly this order:
 id | theme (exactly as listed) | layer | what | share
+e.g. "[3] | Smart meters | 3 | shunt resistors that measure current | 12"
 
 COMPANIES:
 {rows}
@@ -69,13 +72,17 @@ def _parse(text, batch, mats):
     out = {c["code"]: [] for c in batch}
     for ln in text.splitlines():
         p = [x.strip().strip("*").strip() for x in ln.strip().strip("|").split("|")]
-        if len(p) < 4 or not re.fullmatch(r"\[?\d+\]?", p[0]):
+        m0 = re.match(r"\[?(\d+)\]?(\s|$)", p[0]) if p else None
+        if len(p) < 4 or not m0:
             continue
-        i = int(p[0].strip("[]"))
+        i = int(m0.group(1))
         if i >= len(batch):
             continue
-        t = names.get(p[1].lower()) or next((v for k, v in names.items() if k.split(" (")[0] in p[1].lower()), None)
-        lay = re.search(r"[123]", p[2])
+        find = lambda x: names.get(x.lower()) or next((v for k, v in names.items() if k.split(" (")[0] in x.lower()), None)  # noqa: E731
+        if not find(p[1]) and len(p) >= 5 and find(p[2]):
+            p = [p[0]] + p[2:]  # "id | company | theme | layer | what | share"
+        t = find(p[1])
+        lay = re.search(r"\b[123]\b", p[2])
         if not t or not lay:
             continue
         share = p[4] if len(p) > 4 else "?"
@@ -100,7 +107,7 @@ def step(lib, limit=150, deadline=None):
         F = {}
     latest = [c for c in C.latest_call_each(list(lib["calls"].values())) if c.get("summary") and c.get("code")]
     mats = {c["code"]: _material(c, stories) for c in latest}
-    key = lambda c: hashlib.md5(f"v1|{mats[c['code']]}".encode()).hexdigest()[:10]  # noqa: E731
+    key = lambda c: hashlib.md5(f"v2|{mats[c['code']]}".encode()).hexdigest()[:10]  # noqa: E731
     todo = [c for c in latest if len(mats[c["code"]]) > 200 and (cos.get(c["code"]) or {}).get("k") != key(c)]
     todo.sort(key=lambda c: -((F.get(c["code"]) or {}).get("mcap") or 0))
     todo = todo[:limit]
