@@ -12,7 +12,7 @@ os.environ['VC_DEBUG'] = '1'
 lib = C.load_lib()
 want = ("Shivalik", "Quality Power", "Concord Biotech", "NRB Bearings")
 extra = {k: v for k, v in lib["calls"].items() if v.get("company", "").startswith(want)}
-V.step(lib, limit=24)
+V.step(lib, limit=90)
 small = {"calls": extra}
 V.step(small, limit=10)
 shutil.copy(V.FILE, "scout.json")
