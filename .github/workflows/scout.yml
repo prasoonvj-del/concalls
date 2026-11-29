@@ -6,11 +6,11 @@ on:
         description: "Only models matching this (regex); empty = all candidates"
         default: ""
 permissions:
-  contents: read
+  contents: write
 jobs:
   scout:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Restore saved data (read-only copy)
@@ -38,3 +38,10 @@ jobs:
         with:
           name: scout
           path: scout.json
+      - name: Keep the answers on the scout branch (to read them)
+        if: always()
+        run: |
+          git config user.name "scout" && git config user.email "scout@users.noreply.github.com"
+          cp scout.json /tmp/scout.json 2>/dev/null || exit 0
+          git checkout --orphan scout-out && git rm -rqf . && cp /tmp/scout.json . && git add scout.json
+          git commit -qm "scout $(date -u +%F)" && git push -qf origin scout-out

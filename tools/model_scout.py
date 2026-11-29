@@ -58,7 +58,7 @@ def providers():
     return out
 
 
-def candidates(found, per=4):
+def candidates(found, per=6):
     pick = []
     for sec, prov, ids in found:
         if sec == "ai":
@@ -77,7 +77,7 @@ def candidates(found, per=4):
     return pick
 
 
-def ask(sec, model, prompt, wait=240):
+def ask(sec, model, prompt, wait=420):
     a = C.AI(sec)
     a.model, a.backups, a.patient, a.max_wait = model, [], False, wait
     t = time.time()
@@ -109,7 +109,7 @@ def job_pivots():
 def score_pivots(text, gold):
     got = {}
     for ln in text.splitlines():
-        m = re.match(r"\s*\[?(\d+)\]?\s*\|\s*(KEEP|DROP)", ln, re.I)
+        m = re.match(r"\s*\|?\s*\**\[?(\d+)\]?\**\s*\|\s*\**(KEEP|DROP)", ln, re.I)
         if m:
             got[int(m.group(1))] = m.group(2).upper() == "KEEP"
     right = sum(1 for j, g in enumerate(gold) if got.get(j) == g)
@@ -183,12 +183,14 @@ def main():
     cls_prompt, link_prompt = job_classify(), job_link()
     ch_prompt, ch_src = job_change()
     res = {"found": {p: ids for _, p, ids in found}, "runs": []}
-    stop = time.time() + 50 * 60
+    stop = time.time() + 100 * 60
     for sec, prov, model in pick:
         if time.time() > stop:
             print("time up")
             break
         row = {"provider": prov, "model": model}
+        if prov == "Groq" and "gpt-oss" in model:
+            continue  # Groq's daily allowance is for web search
         for name, prompt in (("pivots", piv_prompt), ("classify", cls_prompt), ("link", link_prompt), ("change", ch_prompt)):
             text, secs, err = ask(sec, model, prompt)
             row[name] = {"secs": secs, "err": err, "text": text}

@@ -516,7 +516,7 @@ def screen(idx, cache, review_limit=300, minutes=8):
             say(f"  pivot review stopped: {str(e)[:100]}")
             break
         for ln in text.splitlines():
-            m = re.match(r"\s*\[?(\d+)\]?\s*\|\s*(KEEP|DROP)\s*\|?\s*(.*)", ln, re.I)
+            m = re.match(r"\s*\|?\s*\**\[?(\d+)\]?\**\s*\|\s*\**(KEEP|DROP)\**\s*\|?\s*(.*)", ln, re.I)
             if not m or int(m.group(1)) >= len(batch):
                 continue
             r = batch[int(m.group(1))]
