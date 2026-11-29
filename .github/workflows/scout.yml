@@ -5,6 +5,9 @@ on:
       only:
         description: "Only models matching this (regex); empty = all candidates"
         default: ""
+      script:
+        description: "Which test to run"
+        default: "tools/model_scout.py"
 permissions:
   contents: write
 jobs:
@@ -32,7 +35,7 @@ jobs:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           SCOUT_ONLY: ${{ inputs.only }}
           PYTHONUNBUFFERED: "1"
-        run: python tools/model_scout.py
+        run: python ${{ inputs.script || 'tools/model_scout.py' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
