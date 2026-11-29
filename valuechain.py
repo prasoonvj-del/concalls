@@ -8,6 +8,7 @@ Writes data/valuechain.json: {"cos": {code: {"k", "company", "items": [{"t", "l"
 """
 import hashlib
 import json
+import os
 import re
 import time
 
@@ -126,6 +127,9 @@ def step(lib, limit=150, deadline=None):
         except C.AIError as e:
             SAY(f"  value chains: {str(e)[:100]}")
             continue
+        if os.environ.get("VC_DEBUG"):
+            data.setdefault("_raw", []).append({"batch": [c["company"] for c in batch], "text": text[:4000],
+                                                "mat0": mats[batch[0]["code"]][:600]})
         got = _parse(text, batch, [mats[c["code"]] for c in batch])
         for c in batch:
             cos[c["code"]] = {"k": key(c), "company": c["company"], "items": got[c["code"]]}
