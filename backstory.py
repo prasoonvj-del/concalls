@@ -45,8 +45,16 @@ Sections:
 segments and their share of revenue, products, key customers / end markets, export share, latest annual revenue and
 profit, capacity and plants / network, order book if any
 ### Industry and position
-how the industry works, market share or rank, the main listed competitors, what is hard to copy (cost, approvals,
-technology, brand, contracts, distribution)
+how the industry works, market share or rank, the main competitors in India and abroad (how many serious ones),
+what is hard to copy (cost, approvals, technology, brand, contracts, distribution)
+### Value chain and edge (dig for these - they matter most)
+- what it buys, what it does to it (the process or know-how that adds the value), and who buys it -> which end product
+- its part's share of the customer's end-product cost, and what happens to the customer if the part fails
+- why customers can't switch easily: qualification / validation time, certifications and approvals, cost of changing
+  supplier, design-in cycles, long contracts
+- capacity utilisation and capex already spent (operating leverage), margins vs its closest peers
+- the bigger themes it supplies (EV, grid, BESS, data centres, defence, China+1, ...) and what share of revenue
+  comes from them - including when it sits a layer or two below the well-known players of that theme
 ### What happened, {start} to today (time order)
 capacity coming on stream, approvals, big orders won or lost, new products, competition (imports, dumping, new
 entrants), raw-material or price cycles, demand shifts, regulation and government schemes, management or governance
@@ -74,13 +82,19 @@ Our own dated record of the company (orders, pivots, results, broker calls) - us
 Markdown, plain and specific (dates, Rs, %, tonnes, market share). Bullet points only - never tables. No citation
 markers, no filler, no hedging lines. Only facts you found; leave a point out rather than guess.
 
-PART 1 - the business, like an investment-committee note (180-240 words):
+PART 1 - the business, like an investment-committee note by an analyst who has visited the plant (220-300 words).
+Be concrete: name the actual products and what they do in the end product ("ultra-low-resistance shunts that measure
+current in EV battery packs and smart meters"), not categories ("electrical components"). Explain the value add and
+the edge from first principles, the way a good analyst would to a smart non-engineer. Skip a bullet the material
+doesn't support rather than filling it with generalities.
 ### The business
-- **What it does:** products or services, main segments with their share of revenue, key customers / end markets, export share
-- **Scale:** latest annual revenue, capacity, plants or network (whatever describes its size)
-- **Industry and position:** how the industry works, its rank or market share, the main listed competitors
-- **Competitive edge:** what is hard to copy - cost position, integration, approvals, technology, brands, contracts, distribution
-- **Key risks:** 2-3, specific to this company (e.g. a raw material, one customer, Chinese competition, regulation)
+- **What it does:** the products in plain words and what each does for the customer, main segments with their share of revenue, key customers / end markets, export share
+- **Where it sits:** what it buys -> what it adds (the process or know-how) -> who buys it -> the end product; its share of the end product's cost where known
+- **Scale:** latest annual revenue, capacity and how full it is, plants or network
+- **Industry and position:** how the industry works, its rank or market share, how many serious competitors (India and global), the main listed ones
+- **Why it's hard to replace:** the specific barrier - qualification time, approvals, switching cost, technology, cost position, brand or distribution - with numbers where found
+- **Themes it rides:** the bigger themes it supplies and how (e.g. "a BESS play one layer below the battery makers") and roughly what share of revenue they are; skip if none
+- **Key risks:** 2-3, specific - include how it could go wrong as an investment (the runway runs out, the market is small, the cycle is shallow), not only business risks
 - **What to track:** 2-3 business numbers that drive its value
 
 PART 2 - the story so far (250-350 words). Tell how the BUSINESS changed over the last two years and why the market
@@ -568,18 +582,22 @@ def step(mode="full", hard_stop=None):
             return True
         if not s1 or s1.get("v", 1) < 4:  # v4 = written with web search
             return True
+        if s1.get("v", 4) < 7 and s1.get("status") == "ok" and code in big:  # v7 = value chain and edge, big names first
+            return True
         if s1.get("v", 4) < 6 and s1.get("status") == "ok":  # v6 = researched facts, written by the best writer
             return True
         if s1.get("status") == "no-price":
             return (today - dt.date.fromisoformat(s1["at"])).days > 20
         return (today - dt.date.fromisoformat(s1["at"])).days > REFRESH_DAYS or c["date"] > s1.get("call_date", "")
 
+    fame0 = _fame(latest)
+    big = set(sorted(fame0, key=fame0.get, reverse=True)[:150])
     try:
         fails = json.loads(FAILS.read_text(encoding="utf-8")) if FAILS.exists() else {}
     except ValueError:
         fails = {}
     todo = [c for code, c in latest.items() if due(code, c) and fails.get(code) != today.isoformat()]
-    fame = _fame(latest)
+    fame = fame0
     todo.sort(key=lambda c: (c["code"] in asked, any(w in c["company"].lower() for w in watch),
                              fame.get(c["code"], 0) + (0.5 if c["code"] not in store else 0), c["date"]), reverse=True)
     if mode == "request":
@@ -692,7 +710,7 @@ def step(mode="full", hard_stop=None):
             text = text.replace(m.group(0), "")
         store[code] = {"status": "ok", "at": today.isoformat(), "call_date": c["date"], "company": c["company"], "sym": sym,
                        "one": one, "html": C.md(text), "biz": C.md(biz) if biz else "", "pts": pts, "moves": moves,
-                       "sources": src[:300], "v": 6,
+                       "sources": src[:300], "v": 7,
                        "model": used}
         flags = check_claims(body.split("Markdown, plain and specific")[0], (biz or "") + "\n" + text)
         if flags is not None:
