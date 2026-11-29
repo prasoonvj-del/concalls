@@ -84,8 +84,13 @@ of the past week ({start} to {end}), oldest first. Write the WEEK IN REVIEW in M
 (bullets: how each big story evolved from first report to now)
 ### Sectors: who gained, who lost
 (bullets)
+### Last week's watch-list, checked
+(only if LAST WEEK'S WATCH-LIST is in the notes: for each item, one line on what actually happened)
 ### Into next week
 (bullets: what to watch)
+
+Index, commodity and currency moves must match the MARKET SCORECARD in the notes (closing prices); don't quote other
+levels for them.
 
 NOTES:
 """
@@ -799,6 +804,13 @@ def weekly_review(pool=None):
     """Once a week (first run on/after Sunday 18:00 IST): a review of the week's briefs."""
     now = dt.datetime.now(IST)
     data = load(WEEKLY_FILE, {"reviews": []})
+    filled = False
+    for r in data["reviews"]:  # scorecards for reviews written before scorecards existed
+        if "sc" not in r:
+            r["sc"] = scorecard(dt.date.fromisoformat(r["start"]), dt.date.fromisoformat(r["end"]))
+            filled = True
+    if filled:
+        WEEKLY_FILE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     week_end = (now - dt.timedelta(days=(now.weekday() - 6) % 7)).date()  # the latest Sunday
     if now.weekday() == 6 and now.hour < 18:
         week_end -= dt.timedelta(days=7)
@@ -817,6 +829,13 @@ def weekly_review(pool=None):
                 notes.append(f"### {b['label']}\n{text[:3500]}")
     if len(notes) < 3:
         return
+    sc = scorecard(start, week_end)
+    if sc:
+        notes.insert(0, "### MARKET SCORECARD (closing prices, change over the week)\n" + _sc_text(sc))
+    if data["reviews"]:
+        prev = _section(data["reviews"][0]["html"], "Into next week")
+        if prev:
+            notes.append("### LAST WEEK'S WATCH-LIST\n" + prev)
     pool = pool or C.Pool()
     say("\nWriting the week in review ...")
     import news
@@ -827,8 +846,9 @@ def weekly_review(pool=None):
     if m:
         one = m.group(1).strip()
         text = text.replace(m.group(0), "")
-    data["reviews"] = ([{"end": week_end.isoformat(), "start": start.isoformat(), "one": one,
+    data["reviews"] = ([{"end": week_end.isoformat(), "start": start.isoformat(), "one": one, "sc": sc,
                          "html": C.md(text)}] + data["reviews"])[:104]
+    data.pop("mtd_for", None)  # a new week: the month-so-far review is rewritten
     WEEKLY_FILE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
 
@@ -837,6 +857,9 @@ below (weekly / monthly reviews in time order, then the company pivots recorded 
 
 Markdown, 300-400 words:
 **The {unit} in one line:** <...>
+### {steps}
+(one line per {step}, in order, showing how the story moved from one {step} to the next - connect the dots: what
+carried over, what reversed, what was new)
 ### What moved markets
 (4-6 bullets)
 ### Themes that built up
@@ -847,6 +870,8 @@ Markdown, 300-400 words:
 (bullets from the pivots: company, what changed, why it matters. Skip if none.)
 ### Into the next {unit}
 (bullets: what to watch)
+
+Index, commodity and currency moves must match the MARKET SCORECARD in the notes (closing prices).
 
 NOTES:
 """
@@ -877,12 +902,16 @@ def period_reviews(pool=None):
             if piv:
                 notes.append("### Pivots recorded this month\n" + "\n".join(
                     f"- {p['date']} {p['company']}: {p['what']}" + (f" ({p['why']})" if p.get("why") else "") for p in piv[:60]))
+            sc = scorecard(m_start, last_month_end)
+            if sc:
+                notes.insert(0, "### MARKET SCORECARD (closing prices, change over the month)\n" + _sc_text(sc))
             pool = pool or C.Pool()
             label = m_start.strftime("%B %Y")
             say(f"\nWriting the monthly review for {label} ...")
-            text = news.ask_fitted(pool, PERIOD_PROMPT.format(kind="MONTHLY", label=label, unit="month"), notes, label="monthly review")
+            text = news.ask_fitted(pool, PERIOD_PROMPT.format(kind="MONTHLY", label=label, unit="month", steps="Week by week", step="week"), notes, label="monthly review")
             one, text = _split_one(text, "month")
-            data["monthly"].insert(0, {"key": m_key, "label": label, "one": one, "html": C.md(text)})
+            data["monthly"].insert(0, {"key": m_key, "label": label, "one": one, "sc": sc, "html": C.md(text)})
+            data.pop("mtd", None)
             WEEKLY_FILE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     # quarter just finished (Indian FY quarters: Apr-Jun = Q1)
     if last_month_end.month in (3, 6, 9, 12) and today.day <= 20:
@@ -895,12 +924,91 @@ def period_reviews(pool=None):
             months = [r for r in reversed(data["monthly"]) if r["key"] in q_months]
             if len(months) >= 2:
                 notes = [f"### {r['label']}\n{r.get('one', '')}\n{_plain(r['html'])[:3500]}" for r in months]
+                q0 = dt.date(int(q_months[0][:4]), int(q_months[0][5:]), 1)
+                qsc = scorecard(q0, last_month_end)
+                if qsc:
+                    notes.insert(0, "### MARKET SCORECARD (closing prices, change over the quarter)\n" + _sc_text(qsc))
                 pool = pool or C.Pool()
                 say(f"\nWriting the quarterly review for {q_key} ...")
-                text = news.ask_fitted(pool, PERIOD_PROMPT.format(kind="QUARTERLY", label=q_key, unit="quarter"), notes, label="quarterly review")
+                text = news.ask_fitted(pool, PERIOD_PROMPT.format(kind="QUARTERLY", label=q_key, unit="quarter", steps="Month by month", step="month"), notes, label="quarterly review")
                 one, text = _split_one(text, "quarter")
-                data["quarterly"].insert(0, {"key": q_key, "label": q_key, "one": one, "html": C.md(text)})
+                data["quarterly"].insert(0, {"key": q_key, "label": q_key, "one": one, "sc": qsc, "html": C.md(text)})
                 WEEKLY_FILE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+SC_PICK = ["Nifty 50", "Nifty Midcap 100", "Nifty Smallcap 100", "Nifty Bank", "Nifty IT", "Nifty Pharma", "Nifty Auto",
+           "Nifty FMCG", "Nifty Metal", "Nifty Realty", "Nifty Energy", "Nifty PSU Bank", "Nifty Infra", "Brent crude",
+           "Gold", "Silver", "Copper", "US dollar / rupee", "Dollar index", "US 10-year yield", "S&P 500", "Nasdaq", "Hang Seng"]
+
+
+def scorecard(start, end):
+    """Closing-price change of the main indices, commodities and currencies from the last close before `start`
+    to the last close on or before `end` (no AI - straight from the price history)."""
+    d = load(MARKET_FILE, {"series": []})
+    by = {x["name"]: x for x in d.get("series", [])}
+    out = []
+    for name in SC_PICK:
+        x = by.get(name)
+        if not x or not x.get("pts"):
+            continue
+        before = [v for t, v in x["pts"] if t < start.isoformat()]
+        upto = [(t, v) for t, v in x["pts"] if t <= end.isoformat()]
+        if not before or not upto or upto[-1][0] < start.isoformat():
+            continue
+        a, (t1, b) = before[-1], upto[-1]
+        out.append({"n": name, "g": x["group"], "u": x["unit"], "v": round(b, 2), "to": t1,
+                    "c": round((b / a - 1) * 100, 1) if a else None, "d": round(b - a, 2)})
+    return out
+
+
+def _sc_text(sc):
+    def chg(x):
+        if x["u"] == "%":
+            return f"{x['d'] * 100:+.0f} basis points"
+        t = f"{x['c']:+.1f}%"
+        return t + (" - rupee weaker" if x["d"] > 0 else " - rupee stronger") if x["n"] == "US dollar / rupee" else t
+    return "\n".join(f"- {x['n']}: {x['v']:,} {x['u']} ({chg(x)})" for x in sc if x["c"] is not None)
+
+
+def _section(html, title):
+    """The bullet text under a heading of an earlier review."""
+    m = re.search(rf"<h3>{re.escape(title)}</h3>(.*?)(?=<h3>|$)", html or "", re.S)
+    import html as H
+    return H.unescape(_plain(m.group(1)))[:1500] if m else ""
+
+
+def month_so_far(pool=None):
+    """During a month: a running 'month so far' review that joins its weeks together, rewritten after each new
+    week in review (one AI request a week). Replaced by the full monthly review when the month ends."""
+    data = load(WEEKLY_FILE, {"reviews": []})
+    today = dt.datetime.now(IST).date()
+    m_start = today.replace(day=1)
+    weeks = [r for r in reversed(data["reviews"]) if r["end"] >= m_start.isoformat()]
+    if not weeks:
+        return
+    upto = weeks[-1]["end"]
+    if data.get("mtd_for") == upto and (data.get("mtd") or {}).get("key") == m_start.strftime("%Y-%m"):
+        return
+    notes = [f"### Week {r['start']} to {r['end']}\n{r.get('one', '')}\n{_plain(r['html'])[:3000]}" for r in weeks]
+    end = dt.date.fromisoformat(upto)
+    sc = scorecard(m_start, end)
+    if sc:
+        notes.insert(0, "### MARKET SCORECARD (closing prices, change so far this month)\n" + _sc_text(sc))
+    T = load(TRACK_FILE, {})
+    piv = [p for p in T.get("pivots", []) if p["date"] >= m_start.isoformat() and (p.get("rv") or p.get("src"))]
+    if piv:
+        notes.append("### Pivots recorded this month\n" + "\n".join(
+            f"- {p['date']} {p['company']}: {p['what']}" + (f" ({p['why']})" if p.get("why") else "") for p in piv[:60]))
+    import news
+    pool = pool or C.Pool()
+    label = f"{m_start.strftime('%B %Y')} so far (to {end.strftime('%d %b')})"
+    say(f"\nWriting the month so far: {label} ...")
+    text = news.ask_fitted(pool, PERIOD_PROMPT.format(kind="MONTH-SO-FAR", label=label, unit="month", steps="Week by week",
+                                                      step="week"), notes, label="month so far")
+    one, text = _split_one(text, "month")
+    data["mtd"] = {"key": m_start.strftime("%Y-%m"), "label": label, "one": one, "sc": sc, "html": C.md(text), "live": True}
+    data["mtd_for"] = upto
+    WEEKLY_FILE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
 
 def _split_one(text, unit):
@@ -1089,3 +1197,7 @@ def step(pool=None):
         period_reviews(pool)
     except Exception as e:
         say(f"  monthly/quarterly review skipped: {str(e)[:150]}")
+    try:
+        month_so_far(pool)
+    except Exception as e:
+        say(f"  month-so-far review skipped: {str(e)[:150]}")

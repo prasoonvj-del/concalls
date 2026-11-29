@@ -2059,18 +2059,34 @@
   }
 
   /** Week / month / quarter reviews - the long memory of the market story. */
+  /** Hard numbers for a review period: the main indices, sector leaders / laggards, commodities, rupee, yields. */
+  function scoreStrip(sc) {
+    if (!sc || !sc.length) return "";
+    const by = Object.fromEntries(sc.map((x) => [x.n, x]));
+    const chg = (x) => x.u === "%" ? `${x.d >= 0 ? "+" : ""}${Math.round(x.d * 100)} bps` : `${x.c >= 0 ? "+" : ""}${x.c.toFixed(1)}%`;
+    const cls = (x) => (x.n === "US dollar / rupee" || x.u === "%" ? -x.d : x.c) >= 0 ? "up" : "dn";
+    const tile = (x, label) => x ? `<div class="rv-t"><div class="m">${esc(label || x.n)}</div><b>${fmt(x.v)}</b> <span class="${cls(x)}">${chg(x)}</span></div>` : "";
+    const sect = sc.filter((x) => /^Nifty /.test(x.n) && !/^Nifty (50|Midcap|Smallcap)/.test(x.n)).sort((a, b) => b.c - a.c);
+    const bar = (x) => `<div class="rv-b"><span>${esc(x.n.replace("Nifty ", ""))}</span><i class="${x.c >= 0 ? "up" : "dn"}" style="width:${Math.min(100, Math.abs(x.c) * 8)}%"></i><span class="${x.c >= 0 ? "up" : "dn"}">${chg(x)}</span></div>`;
+    return `<div class="rv-sc"><div class="rv-tiles">${tile(by["Nifty 50"])}${tile(by["Nifty Midcap 100"], "Midcap 100")}${tile(by["Nifty Smallcap 100"], "Smallcap 100")}
+        ${tile(by["US dollar / rupee"], "₹ per $ (down = rupee stronger)")}${tile(by["Brent crude"])}${tile(by.Gold)}${tile(by["US 10-year yield"])}${tile(by["S&P 500"])}</div>
+      ${sect.length ? `<div class="rv-sec"><div class="m">Sector indices, best to worst</div>${sect.map(bar).join("")}</div>` : ""}</div>
+      <div class="m rv-note">Closing prices over the period - computed, not written by AI.</div>`;
+  }
+
   function renderReviews(host, W) {
-    const sets = { week: (W.reviews || []).map((r) => ({ key: r.end, label: `${r.start} to ${r.end}`, one: r.one, html: r.html })),
-      month: W.monthly || [], quarter: W.quarterly || [] };
+    const sets = { week: (W.reviews || []).map((r) => ({ key: r.end, label: `${r.start} to ${r.end}`, one: r.one, html: r.html, sc: r.sc })),
+      month: [...(W.mtd && !(W.monthly || []).some((m) => m.key === W.mtd.key) ? [W.mtd] : []), ...(W.monthly || [])], quarter: W.quarterly || [] };
     if (!sets.week.length && !sets.month.length) { host.innerHTML = ""; return; }
     let kind = store.get("revkind", "week"); if (!sets[kind].length) kind = "week";
     const draw = (i) => {
       const list = sets[kind], r = list[i] || list[0];
       host.innerHTML = `<div class="card md"><h2>In review</h2>
         <div class="filters seg" id="revk">${[["week", "Week"], ["month", "Month"], ["quarter", "Quarter"]].filter(([k]) => sets[k].length)
-          .map(([k, l]) => `<button data-k="${k}" class="${k === kind ? "on" : ""}">${l} <span class="m">${sets[k].length}</span></button>`).join("")}
+          .map(([k, l]) => `<button data-k="${k}" class="${k === kind ? "on" : ""}">${l}</button>`).join("")}
           ${list.length > 1 ? `<select id="revp">${list.map((x, j) => `<option value="${j}" ${j === i ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select>` : ""}</div>
-        ${r ? `${r.one ? `<p><b>${esc(r.one)}</b></p>` : ""}${r.html}` : `<div class="m">None yet.</div>`}</div>`;
+        ${r ? `${r.live ? `<div class="m">Running review of the month - rewritten each Sunday after the week in review; the full review follows when the month ends.</div>` : ""}
+          ${r.one ? `<p><b>${esc(r.one)}</b></p>` : ""}${scoreStrip(r.sc)}${r.html}` : `<div class="m">None yet.</div>`}</div>`;
       $("#revk").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; kind = b.dataset.k; store.set("revkind", kind); draw(0); };
       if ($("#revp")) $("#revp").onchange = (e) => draw(Number(e.target.value));
     };

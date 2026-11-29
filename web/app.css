@@ -519,3 +519,15 @@ details.tk-ch[open]>summary{margin-bottom:8px}
 .th-ln{font-size:13.5px;line-height:1.45;margin-top:2px}
 .th-co details summary{cursor:pointer;font-size:12px;margin-top:2px}
 @media (max-width:820px){.th-wrap{grid-template-columns:1fr}.th-list{position:static;max-height:none}.th-tiles{display:none}.th-sel{display:block}}
+/* review scorecard */
+.rv-sc{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin:10px 0 4px;align-items:start}
+.rv-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rv-t{border:1px solid var(--line-2,rgba(127,127,127,.15));border-radius:9px;padding:6px 9px;font-size:13px}
+.rv-t .m{font-size:11.5px;line-height:1.25;margin-bottom:2px}
+.rv-sec{font-size:12.5px}
+.rv-b{display:grid;grid-template-columns:78px 1fr 52px;gap:6px;align-items:center;margin:2px 0}
+.rv-b i{display:block;height:8px;border-radius:4px;background:currentColor;opacity:.75;min-width:2px}
+.rv-b i.up{color:var(--pos)}.rv-b i.dn{color:var(--neg)}
+.rv-b span:last-child{text-align:right}
+.rv-note{font-size:11.5px;margin-bottom:8px}
+@media (max-width:820px){.rv-sc{grid-template-columns:1fr}.rv-tiles{grid-template-columns:repeat(2,1fr)}}
