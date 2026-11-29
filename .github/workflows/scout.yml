@@ -33,6 +33,7 @@ jobs:
           SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           SCOUT_ONLY: ${{ inputs.only }}
           PYTHONUNBUFFERED: "1"
         run: python ${{ inputs.script || 'tools/model_scout.py' }}

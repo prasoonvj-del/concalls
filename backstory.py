@@ -513,6 +513,76 @@ def open_research(company, code, sector, start):
     return "\n\n".join(out), ", ".join(srcs)
 
 
+TAVILY_USE = C.DATA / "tavily_usage.json"
+TAVILY_MONTH, TAVILY_DAY = 950, 45  # free plan: 1,000 searches a month
+
+
+def _tavily_budget(n):
+    """True (and the use counted) if n more Tavily searches fit this month's and today's allowance."""
+    today = dt.date.today()
+    try:
+        u = json.loads(TAVILY_USE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        u = {}
+    m, d = today.strftime("%Y-%m"), today.isoformat()
+    if u.get(m, 0) + n > TAVILY_MONTH or u.get(d, 0) + n > TAVILY_DAY:
+        return False
+    u = {k: v for k, v in u.items() if k.startswith(m)}
+    u[m], u[d] = u.get(m, 0) + n, u.get(d, 0) + n
+    TAVILY_USE.write_text(json.dumps(u), encoding="utf-8")
+    return True
+
+
+def tavily_research(company, code, sector, start, research_prompt):
+    """When Groq's web search is used up: 5 Tavily searches (free plan, 1,000 a month) aimed at the business, its
+    position and value chain, and what happened; then the best writer turns the pages - plus Wikipedia, Google News
+    and our own filings - into the same sourced fact sheet Groq would have made."""
+    import requests
+    key = os.environ.get("TAVILY_API_KEY", "").strip()
+    if not key or not _tavily_budget(5):
+        return None, ""
+    name = short_name(company)
+    queries = [(f"{name} business segments revenue share products customers", "general"),
+               (f"{name} market share competitors industry India", "general"),
+               (f"{name} value chain technology approvals customers switching", "general"),
+               (f"{name} capacity expansion order guidance", "news"),
+               (f"{name} results analyst view risks", "news")]
+    pages, urls = [], []
+    for q, topic in queries:
+        try:
+            r = requests.post("https://api.tavily.com/search", timeout=40, headers={"Authorization": f"Bearer {key}"},
+                              json={"query": q, "search_depth": "basic", "max_results": 5, "topic": topic,
+                                    "include_raw_content": "text", **({"days": 730} if topic == "news" else {})})
+            if r.status_code != 200:
+                say(f"  Tavily: {r.status_code} {r.text[:120]}")
+                if r.status_code in (401, 403, 429, 432, 433):
+                    break
+                continue
+            for h in r.json().get("results", []):
+                if h.get("url") in urls:
+                    continue
+                body = re.sub(r"\s+", " ", h.get("raw_content") or h.get("content") or "")[:1800]
+                if len(body) > 200:
+                    urls.append(h["url"])
+                    when = (h.get("published_date") or "")[:16]
+                    pages.append(f"### {h.get('title', '')} ({h['url']}{', ' + when if when else ''})\n{body}")
+        except Exception as e:
+            say(f"  Tavily: {str(e)[:100]}")
+    if len(pages) < 3:
+        return None, ""
+    extra, esrc = open_research(company, code, sector, start)
+    material = "\n\n".join(pages)[:42000] + ("\n\n" + extra[:12000] if extra else "")
+    try:
+        sheet, _ = C.Pool(quality=True).ask(
+            research_prompt + "\n\nUse ONLY these web pages and notes (searched for you) - name the site in each "
+            "bullet's brackets:\n\n" + material, label="research from Tavily pages")
+    except C.AIError as e:
+        say(f"  research from Tavily pages: {str(e)[:100]}")
+        return None, ""
+    sites = sorted({re.sub(r"^www\.", "", u.split("/")[2]) for u in urls if u.count("/") >= 2})
+    return sheet, ", ".join(sites[:12] + ([esrc] if esrc else []))
+
+
 def _record(code, name):
     try:
         import timeline
@@ -659,7 +729,12 @@ def step(mode="full", hard_stop=None):
                 if isinstance(e2, C.QuotaOver) or search_fails >= 2 or \
                         not [m for m in SEARCHERS if m[0] not in _working.get("groq_off", set())]:
                     search_down = True
-                    say("  AI web search isn't available - researching from Wikipedia, Google News and our filings")
+                    say("  Groq's web search isn't available - Tavily next, then Wikipedia, Google News and our filings")
+        if facts is None:
+            facts, src = tavily_research(c["company"], code, args["sector"], start, research)
+            used = "Tavily search"
+            if facts:
+                say(f"  {c['company']}: researched with Tavily")
         if facts is None:
             facts, src = open_research(c["company"], code, args["sector"], start)
             used = "open sources"
