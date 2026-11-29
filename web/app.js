@@ -1157,7 +1157,7 @@
       const q = host.querySelector(".fq").value.toLowerCase();
       const fs = rated ? host.querySelector(".fs").value : "", fo = rated ? host.querySelector(".fo").value : "new";
       const xs = stories.filter((x) => (!q || x.title.toLowerCase().includes(q)) && (!fs || x.sent === fs))
-        .sort((a, b) => (rated ? (fo === "imp" ? (b.imp || 0) - (a.imp || 0) || (b.outlets || 0) - (a.outlets || 0) : 0) : (b.outlets || 0) - (a.outlets || 0)) || (a.when < b.when ? 1 : -1));
+        .sort((a, b) => opts.keep ? 0 : (rated ? (fo === "imp" ? (b.imp || 0) - (a.imp || 0) || (b.outlets || 0) - (a.outlets || 0) : 0) : (b.outlets || 0) - (a.outlets || 0)) || (a.when < b.when ? 1 : -1));
       const groups = groupNews(xs.map((x) => ({ s: x })));
       host.querySelector(".fl").innerHTML = groups.slice(0, shown).map(({ x, more }) => {
         const s1 = x.s, srcs = s1.sources.map((y) => y.name).filter((v, i, a) => a.indexOf(v) === i);
@@ -1946,8 +1946,20 @@
       <div class="sub">${esc(b.label)} · ${fmt(t.stats.articles || 0)} articles from ${plural(t.stats.feeds || 0, "feed")} → ${plural(t.stats.stories || 0, "story")}</div>
       <div class="grid g2 tabg" style="align-items:start">
         ${t.html ? `<div class="card md">${t.one ? `<p><b>${t.one}</b></p>` : ""}<div id="tw">${t.html}</div></div>` : ""}
-        <div class="card"><h2>Most-covered stories <span class="m">tap for all sources</span></h2><div id="tl"></div></div></div>`;
-    storyFeed($("#tl"), t.stories, { ph: "Search " + t.name.toLowerCase() + " stories", page: 12 });
+        <div class="card"><h2>${t.stories.some((x) => x.kind) ? "Stories <span class='m'>India launches, reviews and open source first</span>" : "Most-covered stories <span class='m'>tap for all sources</span>"}</h2>
+          ${t.stories.some((x) => x.kind) ? `<div class="tk-chips" id="tkk"></div>` : ""}<div id="tl"></div></div></div>`;
+    if (!t.stories.some((x) => x.kind)) { storyFeed($("#tl"), t.stories, { ph: "Search " + t.name.toLowerCase() + " stories", page: 12 }); return; }
+    const ORDER = ["Launch", "Review", "Open source", "Deal", "Leak", "News"];
+    const LBL = { Launch: "Launches", Review: "Reviews & comparisons", "Open source": "Open source & tools", Deal: "Deals", Leak: "Leaks & rumours", News: "Other news" };
+    const n = {}; t.stories.forEach((x) => { n[x.kind] = (n[x.kind] || 0) + 1; });
+    let k = store.get("techkind", "");
+    const draw = () => {
+      $("#tkk").innerHTML = `<button class="tk-chip ${!k ? "on" : ""}" data-k="">All <span class="m">${t.stories.length}</span></button>` +
+        ORDER.filter((x) => n[x]).map((x) => `<button class="tk-chip ${k === x ? "on" : ""}" data-k="${esc(x)}">${LBL[x]} <span class="m">${n[x]}</span></button>`).join("");
+      $("#tkk").querySelectorAll("button").forEach((b2) => b2.onclick = () => { k = b2.dataset.k; store.set("techkind", k); draw(); });
+      storyFeed($("#tl"), t.stories.filter((x) => !k || x.kind === k), { ph: "Search " + t.name.toLowerCase() + " stories", page: 12, keep: true });
+    };
+    draw();
   }
 
   /** Week ahead: what can move Indian stocks in the next two weeks (shown on Today). */

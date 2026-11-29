@@ -987,6 +987,77 @@ STORIES:
 """
 
 
+TECH_PROMPT = """You are writing the "Tech" page for an Indian reader who buys gadgets in India, from {n} stories in
+tech media over the last {hours} hours. He wants: gadgets launched or launching IN INDIA (phones, earbuds, speakers,
+wearables, laptops, TVs) with Indian prices; detailed reviews and phone-vs-phone comparisons; and open-source / free
+software that replaces paid tools or improves daily productivity. Each story has an id in brackets, its kind, the
+headline, a short description (often missing) and how many outlets covered it.
+
+Write in Markdown, using ONLY these stories. Put the ids after each point, like [12] or [12, 40]. Merge duplicates.
+Prices in rupees as given; leave out US-only prices and US-only deals. No stock-market, IT-services or corporate
+finance news - another page covers that.
+
+**In one line:** <the most useful thing for him today>
+### Launched in India
+(bullets: product - price in Rs - 2-3 specs that matter - sale date / where. Most important first.)
+### Coming to India
+(bullets: confirmed India launch dates and India-specific leaks. Skip global rumours.)
+### Reviews & comparisons
+(bullets: the product reviewed or compared - the verdict in one line - who it suits)
+### Open source & free tools
+(bullets: what the tool does, what paid software it can replace, platform. Skip if none.)
+### Deals & price cuts in India
+(bullets, rupee prices only. Skip if none.)
+### Also worth knowing
+(2-3 bullets: the biggest global tech stories)
+
+STORIES:
+"""
+
+TECH_V = "tech-v2"
+_TK = [
+    ("Open source", r"open[- ]source|\bfoss\b|linux|self[- ]host|free (alternative|app|software|tool)|alternative to|"
+                    r"github|libreoffice|ubuntu|fedora|firefox|obsidian|immich|nextcloud|productivity (app|tool)|"
+                    r"replace (?:\w+ ){0,3}(paid|subscription)"),
+    ("Review", r"\breview\b|hands[- ]on|\bvs\.?\b|versus|compar|which (one|should)|best (phones?|earbuds|speakers?|"
+               r"smartphones?|laptops?|tws|smartwatch\w*) (under|in india|to buy)|buying guide|long[- ]term"),
+    ("Launch", r"launch|launched|unveil|debut|now available|goes on sale|sale (date|starts)|arrives in india|"
+               r"price in india|introduced"),
+    ("Deal", r"price (cut|drop)|drops? (to|by)|discount|\boffers?\b|\bdeals? (on|of the)|best deals|\bsale\b|cheapest|lowest price|bank offer"),
+    ("Leak", r"leak|tipped|rumou?r|render|surfaces|expected|teased|tease|could|might|reportedly|spotted|certification|"
+             r"geekbench|everything we know"),
+]
+
+
+CORP = r"stock|shares|\bipo\b|quarter|revenue|profit|layoff|funding|valuation|crore deal|deal worth|bags|nasscom|tcs|infosys|wipro|hcl"
+
+
+def tech_kind(s):
+    t = f"{s['title']} {s.get('desc', '')}"
+    if re.search(CORP, t, re.I):
+        return "News"
+    return next((k for k, rx in _TK if re.search(rx, t, re.I)), "News")
+
+
+def tech_score(s):
+    """What this reader wants first: India launches with Indian prices, reviews / comparisons and open-source tools;
+    then the rest. US-only prices and global leaks sink."""
+    t = f"{s['title']} {s.get('desc', '')}"
+    k = tech_kind(s)
+    india = bool(re.search(r"india|₹|\brs\.? ?\d|inr|flipkart|amazon\.in|jio|airtel|\bvi\b|bsnl|croma", t, re.I))
+    usd = bool(re.search(r"\$\d|\busd\b|€|£", t)) and not india
+    gadget = bool(re.search(r"(?i)phone|galaxy|iphone|pixel|oneplus|redmi|realme|poco|vivo|oppo|iqoo|nothing|motorola|"
+                            r"\bmoto\b|tecno|infinix|lava|hmd|nokia|earbud|tws|speaker|soundbar|headphone|watch|band|"
+                            r"tablet|\bpad\b|laptop|notebook|tv\b|monitor|charger|power ?bank", t))
+    sc = {"Launch": 5, "Review": 5, "Open source": 5, "Deal": 3, "Leak": 1, "News": 1}[k]
+    sc += 3 if india else 0
+    sc += 1 if gadget else 0
+    sc -= 3 if usd else 0
+    if re.search(CORP, t, re.I):
+        sc -= 4
+    return sc + min(s["outlets"], 4) * 0.5
+
+
 def build_tab(tab, folders, opml, conf, pool, cache, offset):
     """A separate tab (e.g. Tech, Auto): no per-story AI tagging - stories are merged and ranked by
     coverage, then ONE AI digest. Reused while little has changed, so it costs ~1 request a run."""
@@ -1000,7 +1071,13 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset):
     stories = group(articles)
     for i, s in enumerate(stories, 1):
         s["id"] = offset + i
-    stories.sort(key=lambda s: (-s["outlets"], -s["when"].timestamp()))
+    is_tech = "tech" in tab.lower()
+    if is_tech:
+        for s in stories:
+            s["kind"] = tech_kind(s)
+        stories.sort(key=lambda s: (-tech_score(s), -s["when"].timestamp()))
+    else:
+        stories.sort(key=lambda s: (-s["outlets"], -s["when"].timestamp()))
     top = stories[:150]
     keys = [s["key"] for s in top]
     prev = cache["sections"].get("tab:" + tab)
@@ -1012,15 +1089,16 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset):
         return re.sub(r"\[(\d+(?:\s*,\s*\d+)*)\]", lambda m: "[" + ", ".join(
             str(remap[n]) for n in re.findall(r"\d+", m.group(1)) if remap.get(n)) + "]", prev["text"]).replace("[]", "")
 
-    if prev and len(set(keys) - set(prev["keys"])) < max(8, 0.25 * len(keys)):
+    if prev and (not is_tech or prev.get("v") == TECH_V) and len(set(keys) - set(prev["keys"])) < max(8, 0.25 * len(keys)):
         text = earlier()
         say(f"  little new - keeping the earlier {tab} digest")
     elif top:
         try:
-            prompt = SPORTS_PROMPT if "sport" in tab.lower() else TAB_PROMPT
+            prompt = SPORTS_PROMPT if "sport" in tab.lower() else TECH_PROMPT if is_tech else TAB_PROMPT
             text = ask_fitted(pool, prompt.format(tab=tab, n=len(top), hours=conf["hours"]),
-                              [story_line(s) for s in top], label=f"{tab} digest")
-            cache["sections"]["tab:" + tab] = {"keys": keys, "text": text,
+                              [story_line(s) if not is_tech else story_line(s).replace("] ", f"] ({s['kind']}) ", 1)
+                               for s in top], label=f"{tab} digest")
+            cache["sections"]["tab:" + tab] = {"keys": keys, "text": text, "v": TECH_V if is_tech else "",
                                                "idmap": {str(s["id"]): s["key"] for s in top}}
         except C.AIError as e:
             say(f"  {tab} digest failed: {e}")
@@ -1038,7 +1116,7 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset):
             "stories": [{"id": s["id"], "title": s["title"], "desc": s["desc"],
                          "when": s["when"].astimezone(IST).isoformat(timespec="minutes"),
                          "outlets": s["outlets"], "sources": s["sources"], "cat": tab, "companies": [],
-                         "imp": 0, "sent": "="} for s in top]}
+                         "imp": 0, "sent": "=", **({"kind": s["kind"]} if is_tech else {})} for s in top]}
 
 
 def run(open_page=True):

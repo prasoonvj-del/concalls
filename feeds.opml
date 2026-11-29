@@ -218,6 +218,13 @@
       <outline type="rss" text="Trak.in – Indian Business of Tech, Mobile &amp; Startups" title="Trak.in – Indian Business of Tech, Mobile &amp; Startups" xmlUrl="https://trak.in/stories/feed" />
       <outline type="rss" text="XDA" title="XDA" xmlUrl="https://www.xda-developers.com/feed/" />
       <outline type="rss" text="XimiTime" title="XimiTime" xmlUrl="https://ximitime.com/feed/" />
+      <outline type="rss" text="91mobiles" title="91mobiles" xmlUrl="https://www.91mobiles.com/hub/feed/" />
+      <outline type="rss" text="Beebom" title="Beebom" xmlUrl="https://beebom.com/feed/" />
+      <outline type="rss" text="It's FOSS" title="It's FOSS" xmlUrl="https://itsfoss.com/feed/" />
+      <outline type="rss" text="OMG! Ubuntu" title="OMG! Ubuntu" xmlUrl="https://www.omgubuntu.co.uk/feed" />
+      <outline type="rss" text="MakeUseOf" title="MakeUseOf" xmlUrl="https://www.makeuseof.com/feed/" />
+      <outline type="rss" text="selfh.st" title="selfh.st" xmlUrl="https://selfh.st/rss/" />
+      <outline type="rss" text="How-To Geek" title="How-To Geek" xmlUrl="https://www.howtogeek.com/feed/" />
     </outline>
     <outline text="Paper Business Standard" title="Paper Business Standard">
       <outline type="rss" text="Today's Paper" title="Today's Paper" xmlUrl="https://www.business-standard.com/rss/todays-paper.rss" />

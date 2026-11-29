@@ -84,3 +84,7 @@ Google: Metals | anti-dumping duty India China steel OR aluminium OR chemicals
 Google: Global | China industrial output OR "factory activity" OR Caixin PMI
 Google: Global | OPEC output OR "IEA oil market report" OR "oil demand forecast"
 Google: Global | China stimulus property steel demand OR infrastructure
+Tab: Tech | "launched in India" smartphone OR earbuds OR speaker OR smartwatch price
+Tab: Tech | "price in India" launch phone OR TWS OR soundbar OR laptop
+Tab: Tech | smartphone review India OR "vs" comparison camera battery
+Tab: Tech | "open source" alternative to paid app OR software
