@@ -752,7 +752,12 @@ def build(conf=None, log_failed=True):
     say(f"\nSorting stories by sector, company, importance and sentiment ({len(fresh)} new, "
         f"{len(stories) - len(fresh)} remembered from earlier runs) ...")
     if fresh:
-        tag(fresh, bulk)
+        try:  # Qwen 3.8 on Groq sorts the news (29 Nov trial: as good as Nemotron, 7x faster, best at weeding out
+            # irrelevant stories); the usual models take over if its free allowance runs out
+            sorter = C.Pool.picked([("backup", "qwen/qwen3.8-27b")], then=bulk, wait=150)
+        except C.AIError:
+            sorter = bulk
+        tag(fresh, sorter)
         for s in fresh:
             if not s.pop("untagged", False):  # unsorted ones are tried again next run
                 cache["tags"][s["key"]] = {k: s.get(k, "") for k in ("category", "companies", "importance", "sentiment", "india")}
