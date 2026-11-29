@@ -1,0 +1,40 @@
+name: Model scout (by hand)
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only models matching this (regex); empty = all candidates"
+        default: ""
+permissions:
+  contents: read
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore saved data (read-only copy)
+        run: |
+          git fetch --depth 1 origin data
+          rm -rf data summaries
+          git archive FETCH_HEAD | tar -x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          SCOUT_ONLY: ${{ inputs.only }}
+          PYTHONUNBUFFERED: "1"
+        run: python tools/model_scout.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scout
+          path: scout.json
