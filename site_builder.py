@@ -403,6 +403,25 @@ def build(quiet=False):
             encoding="utf-8")
     except Exception as e:
         C.say(f"  (business mix not added: {e})")
+    try:  # value chains: who supplies each theme, by layer, with size and whether we have its business profile
+        import valuechain
+        try:
+            import fundamentals
+            F = fundamentals.load()
+        except Exception:
+            F = {}
+        import backstory
+        stories = backstory.load()
+        V = valuechain.for_site()
+        for rows in V.values():
+            for r in rows:
+                f = F.get(str(r["code"])) or {}
+                r["cap"] = round(f["mcap"]) if f.get("mcap") else None
+                r["biz"] = bool((stories.get(str(r["code"])) or {}).get("biz"))
+        canon([r for rows in V.values() for r in rows], name="c")
+        (data / "valuechain.js").write_text(_js("DESK_VC", None, V), encoding="utf-8")
+    except Exception as e:
+        C.say(f"  (value chains not added: {e})")
     try:  # top 10 developments: one small file per day, and the list of days
         import highlights as HL
         H = HL.load()
@@ -549,7 +568,7 @@ def build(quiet=False):
     js = js.replace('const BUILD = ""', 'const BUILD = "' + stamp + '"')
     (data / "build.js").write_text(f'window.DESK_BUILD_NOW = "{stamp}";', encoding="utf-8")
     for f in ("concalls", "readacross", "newsarchive", "directory", "search", "tlindex", "bsindex", "conews",
-              "trackers", "presentations", "segments"):
+              "trackers", "presentations", "segments", "valuechain"):
         js = js.replace(f'loadScript("data/{f}.js")', f'loadScript("data/{f}.js?v={vh("data/" + f + ".js")}")')
     for f in ("cctext", "reads", "global", "hlindex"):
         js = js.replace(f'"data/{f}.js" + CCV', f'"data/{f}.js?v={vh("data/" + f + ".js")}"')

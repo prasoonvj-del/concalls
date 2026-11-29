@@ -2382,11 +2382,45 @@
   }
 
   /* ------------------------------------------------------------ trackers */
+  /** Value chains: for each theme, the companies at each layer - the headline owners, the systems makers, and the
+   *  component / material makers beneath them (often the quieter compounders). Built from business profiles. */
+  async function pageChains(names, T) {
+    if (!window.DESK_VC) { try { await loadScript("data/valuechain.js"); } catch (e) { window.DESK_VC = {}; } }
+    const V = window.DESK_VC || {};
+    const themes = Object.keys(V).sort((a, b) => V[b].length - V[a].length);
+    let th = store.get("vc-theme", themes[0] || ""); if (!V[th]) th = themes[0];
+    const L = { 1: ["Headline owners", "own the end product or project - where the headlines go"],
+      2: ["Systems & equipment", "make what goes into it"],
+      3: ["Components & materials", "inside those systems - a small part of the cost, hard to replace"] };
+    const cap = (x) => x == null ? "" : x >= 100000 ? `₹${(x / 100000).toFixed(1)} lakh cr` : `₹${fmt(Math.round(x))} cr`;
+    const row = (r) => `<div class="vc-r"><div><a href="#companies/${encodeURIComponent(r.c)}"><b>${isWatch(r.c) ? "★ " : ""}${esc(r.c)}</b></a>
+        ${r.cap != null && r.cap < 5000 ? `<span class="vc-tag" title="Market value under ₹5,000 crore">small</span>` : ""}</div>
+        <div class="vc-w">${esc(r.w)}${r.s != null ? ` · <b>${r.s}%</b> of revenue` : ""}</div>
+        <div class="m vc-cap">${cap(r.cap)}${r.biz ? "" : " · business profile pending"}</div></div>`;
+    view.innerHTML = `<h1>Trackers</h1>
+      <div class="sub">Who supplies each theme, layer by layer · read by AI from each company's business profile and concalls · check the company page before acting</div>
+      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === "chains" ? "on" : ""}">${names[k]} ${k === "themes" || k === "chains" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
+      <div id="vcb"></div>`;
+    const draw = () => {
+      if (!themes.length) { $("#vcb").innerHTML = empty("Value chains are being built - companies are read a few at a time in each update."); return; }
+      const rows = V[th];
+      const by = { 1: [], 2: [], 3: [] };
+      rows.forEach((r) => by[r.l].push(r));
+      Object.values(by).forEach((a) => a.sort((x, y) => ((y.s || 0) - (x.s || 0)) || ((y.cap || 0) - (x.cap || 0))));
+      $("#vcb").innerHTML = `<div class="tk-chips">${themes.map((t) => `<button class="tk-chip ${t === th ? "on" : ""}" data-t="${esc(t)}">${esc(t)} <span class="m">${V[t].length}</span></button>`).join("")}</div>
+        <div class="vc-cols">${[1, 2, 3].map((l) => `<div class="card vc-col"><h2>${L[l][0]} <span class="m">${by[l].length}</span></h2><div class="m vc-h">${L[l][1]}</div>
+          ${by[l].length ? by[l].map(row).join("") : `<div class="m">None found yet.</div>`}</div>`).join("")}</div>`;
+      $("#vcb").querySelectorAll("[data-t]").forEach((b) => b.onclick = () => { th = b.dataset.t; store.set("vc-theme", th); draw(); });
+    };
+    draw();
+  }
+
   async function pageTrackers(which) {
     const D = await getTrack();
     const T = D.trackers || {};
-    which = ["pivots", "themes", "results", "orders", "calls"].includes(which) ? which : "pivots";
-    const names = { pivots: "Pivots", themes: "Themes", results: "Results", orders: "Order wins", calls: "Broker calls" };
+    which = ["pivots", "themes", "chains", "results", "orders", "calls"].includes(which) ? which : "pivots";
+    const names = { pivots: "Pivots", themes: "Themes", chains: "Value chains", results: "Results", orders: "Order wins", calls: "Broker calls" };
+    if (which === "chains") return pageChains(names, T);
     const NOISE = /\b(drhp|ipo|public issue|sebi nod|listing on|lists on|files? (for|draft))\b/i;
     const rows0 = (T[which === "themes" ? "pivots" : which] || []).filter((r) => !/pivots|themes/.test(which) || !NOISE.test(r.what));
     const secs = [...new Set(rows0.map((r) => r.sector || "Other"))].sort();
@@ -2394,7 +2428,7 @@
     st.kind = "";
     view.innerHTML = `<h1>Trackers</h1>
       <div class="sub">Pulled from the news by AI and kept for four months${T.updated ? " · updated " + esc(T.updated.replace("T", " ")) : ""} · check figures in the linked story before acting</div>
-      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === which ? "on" : ""}">${names[k]} ${k === "themes" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
+      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === which ? "on" : ""}">${names[k]} ${k === "themes" || k === "chains" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
       <div class="filters"><input type="search" id="kq" placeholder="Search company" value="${esc(st.q)}">
         <select id="ks"><option value="">All sectors</option>${secs.map((x) => `<option ${x === st.sec ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
         <select id="kd">${[7, 30, 90, 120].map((d) => `<option value="${d}" ${d === st.days ? "selected" : ""}>Last ${d} days</option>`).join("")}</select>
