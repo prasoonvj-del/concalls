@@ -8,7 +8,9 @@ few sessions this module scores four things, all from data, no AI:
   evidence  - what happened in the last ~90 days: turning points (capacity, approvals, M&A, strategy), orders,
               broker initiations, the latest concall (tone, management rating, guidance, said vs did), Top 10 / early lists
   ahead     - what is due in the next 30 days: results, what the company itself said is due, its sector's monthly
-              data, government decisions awaited for its sector
+              data, and pending government decisions that concern it - Market Desk links one only with a reason:
+              it names the company, a state decides where the company works, or the company's own concalls talk
+              about the decision's subject (decisions without such a reason are ignored)
   industry  - its industry's shifts that it acts on, and whether more of its peers talk about them each quarter
   timing    - anticipation (catalyst still ahead, no big news on the breakout day) vs reaction (breakout on the news)
 
@@ -17,7 +19,18 @@ Grade A = strong on all of it (sent at once); B = worth a look (in the 3:15 pm a
 """
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timedelta
+
+DEC_W = {"direct": 2.0, "regional": 1.5, "sector": 1.0}  # how close a pending decision is to the company
+DEC_TXT = {"direct": "decision about it", "regional": "state decision where it works", "sector": "decision on what it makes"}
+
+
+def _ahead(md: dict):
+    """(date, kind, text, link) from Market Desk's 'ahead' rows; older rows have no link kind."""
+    for a in md.get("ahead") or []:
+        yield a[0], a[1], a[2], (a[3] if len(a) > 3 else "")
+
 
 KIND_W = {"pivot": 2.0, "order": 2.0, "broker": 1.0, "result": 1.0, "deck": 0.5, "policy": 0.5}
 
@@ -74,10 +87,12 @@ def grade(md: dict, r: dict, today: date | None = None) -> dict:
     # -- ahead: the next 30 days
     horizon = today + timedelta(days=30)
     n_dec, kinds_ahead = 0, set()
-    for d, k, t in md.get("ahead") or []:
+    for d, k, t, lk in _ahead(md):
         dd = _d(d) if d else None
         if dd and not (today <= dd <= horizon):
             continue
+        if k == "decision" and lk not in DEC_W:
+            continue  # attached by sector name alone (old Market Desk data): no reason to think it concerns this company
         seen_k = set(kinds_ahead)
         kinds_ahead.add(k)
         if k == "due":
@@ -92,8 +107,8 @@ def grade(md: dict, r: dict, today: date | None = None) -> dict:
             flags.append("results due inside the window - an event risk both ways")
         elif k == "decision" and n_dec < 2:
             n_dec += 1
-            pts["ahead"] += 1
-            coming.append((None, "awaited: " + t))
+            pts["ahead"] += DEC_W[lk]
+            coming.append((None, f"pending {DEC_TXT[lk]}: " + t.removeprefix("names it - ")))
     pts["ahead"] = min(pts["ahead"], 8)
 
     # -- industry: shifts it acts on, and whether they are spreading among its peers
@@ -102,7 +117,7 @@ def grade(md: dict, r: dict, today: date | None = None) -> dict:
             continue
         if not sh.get("own", True):  # another industry's shift its own words touch: shown, counts little
             pts["industry"] += 0.5
-            inds.append(f"{sh['n']} (from another industry)")
+            inds.append(f"its concalls also talk about {sh['n']} (a shift in another industry)")
             continue
         s = sh.get("s") or []
         trend = ""
@@ -208,7 +223,7 @@ def message(sym: str, name: str, g: dict, r: dict, link: str, when: str) -> str:
     return "\n".join(lines)
 
 
-def outcome(rows: list, entry: float, stop: float, target: float, since_ts: int) -> dict:
+def outcome(rows: list, entry: float, stop: float, target: float, since_ts: int, max_bars: int = 40) -> dict:
     """What happened after an alert: target or stop first (daily bars after the alert), and the return so far.
     A short has its stop above the entry; its return is the fall."""
     after = [r for r in rows if r[0] > since_ts]
@@ -224,16 +239,17 @@ def outcome(rows: list, entry: float, stop: float, target: float, since_ts: int)
             break
     if after:
         res["ret"] = round((after[-1][4] / entry - 1) * (-100 if short else 100), 1)
-    if res["status"] == "open" and len(after) >= 40:
+    if res["status"] == "open" and len(after) >= max_bars:
         res["status"] = "expired"
     return res
 
 
-def stats(log_rows: list, days: int = 60) -> dict:
+def stats(log_rows: list, days: int = 60, tf: str = "D") -> dict:
+    """Track record by grade and side, for daily (tf 'D') or weekly ('W') setups."""
     cut = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
     out = {}
     for g in ("A", "B", "SA", "SB"):
-        rows = [x for x in log_rows if x.get("date", "") >= cut and
+        rows = [x for x in log_rows if x.get("date", "") >= cut and x.get("tf", "D") == tf and
                 (x.get("grade") == g[-1]) and ((x.get("side") == "short") == g.startswith("S"))]
         won = sum(1 for x in rows if (x.get("out") or {}).get("status") == "target")
         lost = sum(1 for x in rows if (x.get("out") or {}).get("status") == "stopped")
@@ -282,9 +298,11 @@ def grade_index(label: str, members: list, r: dict, today: date | None = None) -
     horizon = today + timedelta(days=30)
     common: dict = {}
     for md, w, _, _ in subs:
-        for d, k, t in md.get("ahead") or []:
+        for d, k, t, lk in _ahead(md):
             dd = _d(d) if d else None
             if dd and not (today <= dd <= horizon):
+                continue
+            if k == "decision" and lk not in DEC_W:
                 continue
             if k in ("data", "decision"):
                 common.setdefault((d, k, t), 0)
@@ -298,10 +316,10 @@ def grade_index(label: str, members: list, r: dict, today: date | None = None) -
         if k == "data" and not any(c[1].startswith("monthly data") for c in coming):
             pts["ahead"] += 2
             coming.append((_d(d), t.replace("around this date: ", "monthly data: ")))
-        elif k == "decision" and sum(1 for c in coming if c[1].startswith("awaited")) < 2:
+        elif k == "decision" and sum(1 for c in coming if c[1].startswith("pending")) < 2:
             pts["ahead"] += 1
-            coming.append((None, "awaited: " + t))
-    res = sorted((_d(d), md.get("n", "")) for md, w, _, _ in heavy for d, k, _ in (md.get("ahead") or []) if k == "results" and _d(d) and today <= _d(d) <= horizon)
+            coming.append((None, "pending decision for most of its companies: " + re.sub(r" \((it operates|it sells|its concalls)[^)]*\)$", "", t.removeprefix("names it - "))))
+    res = sorted((_d(d), md.get("n", "")) for md, w, _, _ in heavy for d, k, _, _ in _ahead(md) if k == "results" and _d(d) and today <= _d(d) <= horizon)
     if res:
         coming.append((res[0][0], "results from " + ", ".join(n[:20] for _, n in res[:3])))
     pts["ahead"] = min(pts["ahead"], 8)

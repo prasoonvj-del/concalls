@@ -165,6 +165,8 @@ def why_file(tl, stories):
                 t_ = C.here(c_["summary"]).read_text(encoding="utf-8").lower() if c_.get("summary") else ""
             except OSError:
                 t_ = ""
+            b_ = stories.get(code_) or {}  # the researched "story so far" (web / Tavily): plants, markets, customers
+            t_ += " " + re.sub(r"<[^>]+>", " ", (b_.get("one") or "") + " " + (b_.get("html") or "")).lower()
             texts[code_] = t_ + " " + " ".join(e["t"].lower() for e in tl.get("companies", {}).get(code_, []) if e["d"] >= cut)
         STOP = {"and", "the", "for", "with", "shift", "growth", "scaling", "expansion", "profitability", "aggressive",
                 "focus", "strategy", "business", "led", "driven", "new", "towards", "from", "into", "reduction", "rise"}
@@ -190,10 +192,15 @@ def why_file(tl, stories):
     except Exception:
         momentum = {}
 
+    import policy_link as PL
+    try:
+        linker = PL.Linker(texts) if texts else None
+    except Exception:
+        linker = None
     GENERIC = {"goods", "capital", "services", "products", "engineering", "others", "other", "industries", "industry",
                "materials", "building", "consumer", "financial", "health", "healthcare", "equipment", "infrastructure"}
 
-    def ahead_of(code, sector, industry, text):
+    def ahead_of(code, name, sector, industry, text):
         out_ = []
         if code in res_dates:
             out_.append([res_dates[code], "results", "board meeting for results"])
@@ -205,24 +212,31 @@ def why_file(tl, stories):
                 if (sec_ == sector or sum(len(re.findall(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])", text)) for k in kws) >= 3) and t not in seen_:
                     seen_.add(t)
                     out_.append([d.isoformat(), "data", "around this date: " + t])
+        # government decisions still pending: only those that concern this company, with the reason (policy_link):
+        # it is named, or it works where a state decides, or its own concalls talk about the decision's subject
         words = {w for w in re.findall(r"[a-z]{4,}", (sector + " " + industry).lower())} - GENERIC
+        got = []
         for p in pend:
-            if words & set(re.findall(r"[a-z]{4,}", (p.get("sectors") or "").lower())):
-                out_.append(["", "decision", f"{p.get('body') or 'Govt'}: {p.get('what', '')}"[:160]])
-                if sum(1 for x in out_ if x[1] == "decision") >= 2:
-                    break
+            L = linker.link(code, name, words, p) if linker else None
+            if L and not any(PL.similar(p, q) for q, _ in got):
+                got.append((p, L))
+        for p, L in sorted(got, key=lambda x: -x[1]["score"])[:2]:
+            out_.append(["", "decision", PL.label(p, L), L["kind"]])
         return sorted(out_, key=lambda x: x[0] or "9999")
 
     def shifts_of(sector, industry, mine):
         """Its own industry's shifts, and any other industry's shift its own concall / news clearly talks about
         (only specific keywords count, see above)."""
         hits = lambda x: sum(1 for w in x["kw"] if re.search(r"\b" + re.escape(w) + r"s?\b", mine)) if mine else 0
+        times = lambda x: sum(len(re.findall(r"\b" + re.escape(w) + r"s?\b", mine)) for w in x["kw"]) if mine else 0
         rows, seen_ = [], set()
         own = momentum.get((sector, industry)) or []
         others = [x for k, m in momentum.items() if k != (sector, industry) for x in m]
         for x in own + sorted(others, key=hits, reverse=True):
             h = hits(x)
-            if x in own or h >= 2:
+            # another industry's shift counts only when the company clearly talks about it: three of its specific
+            # words, or two of them again and again (a passing mention of "retail" is not a jewellery shift)
+            if x in own or h >= 3 or (h >= 2 and times(x) >= 6):
                 if x["name"] in seen_:
                     continue
                 seen_.add(x["name"])
@@ -267,7 +281,7 @@ def why_file(tl, stories):
             row["early"] = {"s": x["s"], "k": x["k"], "since": x["since"], "move": x.get("move")}
         if c:  # covered by Market Desk: what's coming, and its industry's direction
             mine = texts.get(code, "")
-            ah = ahead_of(code, row["s"], row["i"], mine)
+            ah = ahead_of(code, row["n"], row["s"], row["i"], mine)
             if ah:
                 row["ahead"] = ah
             sh = shifts_of(row["s"], row["i"], mine)
