@@ -354,23 +354,61 @@ ITEMS (id | date | reported on | type | what | who it affects):
 """
 
 
+EV_NOISE = re.compile(r"(?i)predict|to recommend|stocks? to (buy|watch)|trading (idea|strateg)|outlook for|may touch|"
+                      r"expected to (reach|be|touch|hit|grow)|\bhits\b|\breleased\b|figures out|\bannounces\b|introduces|"
+                      r"record date|bonus|f&o ban|analyst meet|investor (meet|interaction)|e-auction|closes\b|"
+                      r"to shape trading|market (mood|sentiment)|nifty (and|&) (nifty )?bank")
+EV_GLOBAL = re.compile(r"(?i)\b(fed|fomc|ecb|boj|bank of japan|us (cpi|jobs|gdp|inflation)|opec|nonfarm|treasury)\b")
+EV_POLICY = re.compile(r"(?i)\b(rbi|sebi|cabinet|gst council|ministry|government|repo rate|mpc|irdai|trai)\b")
+
+
+def _pre_clean(cand):
+    """No AI: drop obvious non-events, fix labels (RBI / Fed are never 'company'), merge near-identical lines on the
+    same day keeping the newest report."""
+    tok = lambda t: set(re.findall(r"[a-z0-9]{3,}", t.lower())) - {"the", "and", "for", "data", "release", "meeting", "board"}  # noqa: E731
+    out = []
+    for e in sorted(cand, key=lambda e: e.get("date", ""), reverse=True):
+        if EV_NOISE.search(e["what"]):
+            continue
+        kind = e.get("kind") or ""
+        if EV_GLOBAL.search(e["what"]) and not re.search(r"(?i)\brbi\b", e["what"]):
+            kind = "global"
+        elif EV_POLICY.search(e["what"]) and kind in ("company", "", "global"):
+            kind = "india-policy"
+        x = dict(e, kind=kind or "company", n=1)
+        same = next((o for o in out if o["when"] == x["when"] and
+                     len(tok(o["what"]) & tok(x["what"])) >= max(1, 0.5 * min(len(tok(o["what"])), len(tok(x["what"]))))), None)
+        if same:
+            same["n"] += 1
+            same["date"] = min(same.get("date", ""), x.get("date", ""))
+            continue
+        out.append(x)
+    return out
+
+
 def clean_events(data, cache, today):
-    """The week-ahead items picked out of news are noisy (repeats, predictions, wrong labels). One AI pass per change
-    merges, drops and relabels them into data["events_clean"] (Qwen first, Nemotron / Gemini behind)."""
+    """The week-ahead items picked out of news are noisy (repeats, predictions, wrong labels). A rule pass always runs;
+    then one AI pass per change merges, drops and relabels what's left (Qwen first, Nemotron / Gemini behind)."""
     horizon = (dt.date.fromisoformat(today) + dt.timedelta(days=21)).isoformat()
-    cand = [e for e in data.get("events", []) if today <= e["when"] <= horizon and e["when"] > (e.get("date") or "")]
+    raw = [e for e in data.get("events", []) if today <= e["when"] <= horizon and e["when"] > (e.get("date") or "")]
+    cand = _pre_clean(raw)
+    data["events_clean"] = [{k: e.get(k, "") for k in ("when", "kind", "what", "impact", "link", "date", "n", "uid")} for e in cand]
     key = hashlib.md5("|".join(sorted(e["uid"] for e in cand)).encode()).hexdigest()[:12] if cand else ""
     old = cache.get("events_clean") or {}
     if old.get("k") == key and old.get("today") == today:
         data["events_clean"] = old["out"]
         return
     if not cand:
-        data["events_clean"] = []
         return
     rows = "\n".join(f"{i} | {e['when']} | {e.get('date', '')} | {e.get('kind') or '-'} | {e['what']} | {e.get('impact') or '-'}"
                      for i, e in enumerate(cand))
-    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b")], then=C.Pool(quality=True), wait=150)
-    text, _ = pool.ask(EVENTS_PROMPT.format(today=today, rows=rows), label=f"cleaning {len(cand)} week-ahead items")
+    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("nvidia", "minimaxai/minimax-m3.1-flash")],
+                         then=C.Pool(quality=True), wait=240)
+    try:
+        text, _ = pool.ask(EVENTS_PROMPT.format(today=today, rows=rows), label=f"cleaning {len(cand)} week-ahead items")
+    except C.AIError as e:
+        say(f"  week ahead: {len(raw)} news items -> {len(cand)} after the rule pass (AI clean-up waits: {str(e)[:60]})")
+        return
     out = []
     for ln in text.splitlines():
         p = [x.strip().strip("*") for x in ln.strip().strip("|").split("|")]
@@ -383,12 +421,13 @@ def clean_events(data, cache, today):
         src = [cand[i] for i in ids if i < len(cand)]
         link = next((e.get("link") for e in sorted(src, key=lambda e: e.get("date", ""), reverse=True) if e.get("link")), "")
         out.append({"when": p[0], "kind": typ, "what": p[2][:120], "impact": (p[3] if p[3] != "-" else "")[:100],
-                    "link": link, "date": min((e.get("date") or "") for e in src) if src else "", "n": len(src)})
+                    "link": link, "date": min((e.get("date") or "") for e in src) if src else "", "n": sum(e.get("n", 1) for e in src)})
     if not out:
-        raise C.AIError("the clean-up came back empty - keeping the raw list")
+        say(f"  week ahead: AI clean-up came back empty - using the rule pass ({len(cand)} items)")
+        return
     data["events_clean"] = sorted(out, key=lambda e: e["when"])
     cache["events_clean"] = {"k": key, "today": today, "out": data["events_clean"]}
-    say(f"  week ahead: {len(cand)} news items -> {len(out)} events")
+    say(f"  week ahead: {len(raw)} news items -> {len(cand)} after the rule pass -> {len(out)} events")
 
 
 # ============================================================================ screening: noise out, sizes checked
