@@ -32,6 +32,37 @@ def _ahead(md: dict):
         yield a[0], a[1], a[2], (a[3] if len(a) > 3 else "")
 
 
+def cloud_cross_ago(I: dict, n: int = 10) -> tuple:
+    """(sessions since it closed above its cloud, sessions since it closed below it) within the last n bars - each
+    only if it is still on that side now - else None."""
+    c, a, b = I["c"], I["span_a"], I["span_b"]
+    last = len(c) - 1
+    up = dn = None
+    for k in range(last, max(1, last - n), -1):
+        if None in (a[k], b[k], a[k - 1], b[k - 1]):
+            break
+        if up is None and c[k] > max(a[k], b[k]) and c[k - 1] <= max(a[k - 1], b[k - 1]):
+            up = last - k
+        if dn is None and c[k] < min(a[k], b[k]) and c[k - 1] >= min(a[k - 1], b[k - 1]):
+            dn = last - k
+    if a[last] is None or b[last] is None:
+        return None, None
+    if up is not None and c[last] <= max(a[last], b[last]):
+        up = None
+    if dn is not None and c[last] >= min(a[last], b[last]):
+        dn = None
+    return up, dn
+
+
+def peers_line(p: dict, short: bool = False) -> str:
+    """'3 of 11 Residential developers broke out in the last 2 weeks: Sobha, Godrej Properties, ...'"""
+    if not p or not p.get("names"):
+        return ""
+    what = "broke down below the cloud" if short else "broke out above the cloud"
+    more = f" (+{len(p['names']) - 4} more)" if len(p["names"]) > 4 else ""
+    return f"{len(p['names'])} of {p['of']} other {p['ind']} stocks {what} in the last 2 weeks: {', '.join(p['names'][:4])}{more}"
+
+
 KIND_W = {"pivot": 2.0, "order": 2.0, "broker": 1.0, "result": 1.0, "deck": 0.5, "policy": 0.5}
 
 
@@ -78,6 +109,19 @@ def grade(md: dict, r: dict, today: date | None = None) -> dict:
         bad_call = tone in ("Cautious", "Negative") or call.get("guid") == "cut"
         if bad_call:
             flags.append("the latest concall was cautious - the breakout runs against what management said")
+    # read-across: a big company's concall said a trend out loud that this company is exposed to
+    n_ra = 0
+    for d, dr, src, trend, kw in md.get("ra") or []:
+        dd = _d(d)
+        if not dd or dd < cut:
+            continue
+        if dr == "tailwind" and n_ra < 2:
+            n_ra += 1
+            pts["evidence"] += 1
+            build.append((dd, f"read-across from {src}'s concall: {trend[:100]}"))
+        elif dr == "headwind":
+            pts["evidence"] -= 1
+            flags.append(f"read-across headwind from {src}'s concall: {trend[:90]}")
     if md.get("top"):
         pts["evidence"] += 1.5
         build.append((today, f"on Market Desk's Top 10 today (#{md['top'].get('r')}: {md['top'].get('h', '')[:80]})"))
@@ -209,6 +253,9 @@ def message(sym: str, name: str, g: dict, r: dict, link: str, when: str) -> str:
         lines.append("Next 30 days: " + " · ".join(g["coming"][:3]))
     if g["industry"]:
         lines.append("Industry: " + " · ".join(g["industry"]))
+    pl = peers_line(g.get("peers") or {}, g.get("side") == "short")
+    if pl:
+        lines.append("Peers: " + pl)
     if g.get("breadth"):
         lines.append("Breadth: " + g["breadth"])
     if p.get("entry") and p.get("t2") and g.get("side") == "short":
@@ -485,6 +532,10 @@ def short_view(md: dict | None, today: date) -> dict:
         notes.append("guidance cut")
     if call.get("did") == "missed":
         notes.append("missed last quarter's promises")
+    for d, dr, src, trend, kw in (md.get("ra") or [])[:3]:
+        dd = _d(d)
+        if dr == "headwind" and dd and (today - dd).days <= 90:
+            notes.append(f"read-across headwind from {src}: {trend[:90]}")
     strong = g["pts"]["evidence"] >= 5 and call.get("tone") == "Positive"
     return {"veto": strong, "notes": notes, "coming": g["coming"][:3], "build": g["build"][:2] if strong else [],
             "backing": g["grade"]}

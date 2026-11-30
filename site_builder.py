@@ -245,6 +245,23 @@ def why_file(tl, stories):
                              "own": x in own})
         return [r for r in rows if r["me"]][:3] + [r for r in rows if not r["me"]][:max(0, 3 - sum(r["me"] for r in rows))]
 
+    # read-across: a big company's concall saying a trend out loud that this company is exposed to (readacross.py
+    # matched it by industry or its own concall words); latest first, one per source company
+    ra_by = {}
+    try:
+        RA = json.loads((C.DATA / "readacross.json").read_text(encoding="utf-8"))
+        ra_cut = (today - dt.timedelta(days=120)).isoformat()
+        for it in sorted(RA.get("items") or [], key=lambda x: x.get("date", ""), reverse=True):
+            if it.get("date", "") < ra_cut or it.get("dir") not in ("tailwind", "headwind"):
+                continue
+            src_ = re.sub(r"\s+(Ltd|Limited)\.?$", "", it.get("src", ""))
+            for m in it.get("matches") or []:
+                lst = ra_by.setdefault(str(m.get("code") or ""), [])
+                if m.get("code") and len(lst) < 3 and not any(x[2] == src_ for x in lst):
+                    lst.append([it["date"], it["dir"], src_, it.get("trend", "")[:130],
+                                ", ".join((m.get("kw") or [])[:2])])
+    except Exception:
+        pass
     try:
         import segments
         seg = segments.load().get("cos", {})
@@ -276,6 +293,8 @@ def why_file(tl, stories):
             row["ev"] = ev
         if code in top:
             row["top"] = top[code]
+        if ra_by.get(code):
+            row["ra"] = ra_by[code]
         if code in short:  # on Market Desk's early-signal shortlist today
             x = short[code]
             row["early"] = {"s": x["s"], "k": x["k"], "since": x["since"], "move": x.get("move")}
