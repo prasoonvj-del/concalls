@@ -2389,28 +2389,48 @@
     const V = window.DESK_VC || {};
     const themes = Object.keys(V).sort((a, b) => V[b].length - V[a].length);
     let th = store.get("vc-theme", themes[0] || ""); if (!V[th]) th = themes[0];
+    let only = store.get("vc-small", false), pick = null;
     const L = { 1: ["Headline owners", "own the end product or project - where the headlines go"],
       2: ["Systems & equipment", "make what goes into it"],
-      3: ["Components & materials", "inside those systems - a small part of the cost, hard to replace"] };
-    const cap = (x) => x == null ? "" : x >= 100000 ? `₹${(x / 100000).toFixed(1)} lakh cr` : `₹${fmt(Math.round(x))} cr`;
-    const row = (r) => `<div class="vc-r"><div><a href="#companies/${encodeURIComponent(r.c)}"><b>${isWatch(r.c) ? "★ " : ""}${esc(r.c)}</b></a>
-        ${r.cap != null && r.cap < 5000 ? `<span class="vc-tag" title="Market value under ₹5,000 crore">small</span>` : ""}</div>
-        <div class="vc-w">${esc(r.w)}${r.s != null ? ` · <b>${r.s}%</b> of revenue` : ""}</div>
-        <div class="m vc-cap">${cap(r.cap)}${r.biz ? "" : " · business profile pending"}</div></div>`;
+      3: ["Components & materials", "parts and materials inside those systems - small share of cost, hard to replace"] };
+    const size = (c) => c == null ? "" : c < 5000 ? "s" : c < 30000 ? "m" : "l";
+    const SZ = { s: "small (< ₹5,000 cr)", m: "mid (₹5,000-30,000 cr)", l: "large (> ₹30,000 cr)" };
+    const cap = (x) => x == null ? "size not known" : x >= 100000 ? `₹${(x / 100000).toFixed(1)} lakh cr` : `₹${fmt(Math.round(x))} cr`;
+    const short = (n) => n.replace(/-\$$/, "").replace(/\s+(Ltd\.?|Limited)$/i, "");
     view.innerHTML = `<h1>Trackers</h1>
-      <div class="sub">Who supplies each theme, layer by layer · read by AI from each company's business profile and concalls · check the company page before acting</div>
+      <div class="sub">Who supplies each theme, layer by layer · read by AI from business profiles and concalls · check the company page before acting</div>
       <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === "chains" ? "on" : ""}">${names[k]} ${k === "themes" || k === "chains" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
       <div id="vcb"></div>`;
+    if (!themes.length) { $("#vcb").innerHTML = empty("Value chains are being built - companies are read a few at a time in each update."); return; }
     const draw = () => {
-      if (!themes.length) { $("#vcb").innerHTML = empty("Value chains are being built - companies are read a few at a time in each update."); return; }
-      const rows = V[th];
+      const rows = V[th].filter((r) => !only || size(r.cap) === "s");
       const by = { 1: [], 2: [], 3: [] };
       rows.forEach((r) => by[r.l].push(r));
       Object.values(by).forEach((a) => a.sort((x, y) => ((y.s || 0) - (x.s || 0)) || ((y.cap || 0) - (x.cap || 0))));
-      $("#vcb").innerHTML = `<div class="tk-chips">${themes.map((t) => `<button class="tk-chip ${t === th ? "on" : ""}" data-t="${esc(t)}">${esc(t)} <span class="m">${V[t].length}</span></button>`).join("")}</div>
-        <div class="vc-cols">${[1, 2, 3].map((l) => `<div class="card vc-col"><h2>${L[l][0]} <span class="m">${by[l].length}</span></h2><div class="m vc-h">${L[l][1]}</div>
-          ${by[l].length ? by[l].map(row).join("") : `<div class="m">None found yet.</div>`}</div>`).join("")}</div>`;
-      $("#vcb").querySelectorAll("[data-t]").forEach((b) => b.onclick = () => { th = b.dataset.t; store.set("vc-theme", th); draw(); });
+      const all = V[th];
+      const nS = all.filter((r) => size(r.cap) === "s").length;
+      const pill = (r, k) => `<button class="vc-p vc-${size(r.cap) || "n"} ${pick === k ? "on" : ""}" data-p="${k}" title="${esc(r.w)}">
+          <span>${isWatch(r.c) ? "★ " : ""}${esc(short(r.c))}</span>${r.s != null ? `<b>${r.s}%</b>` : ""}</button>`;
+      const detail = (r) => `<div class="vc-d"><div><a href="#companies/${encodeURIComponent(r.c)}"><b>${esc(r.c)}</b></a> <span class="m">· ${cap(r.cap)}${r.sector ? " · " + esc(r.sector) : ""}</span></div>
+          <div>${esc(r.w)}${r.s != null ? ` · <b>${r.s}%</b> of its revenue` : ""}</div>
+          <div class="m">${r.biz ? `<a href="#companies/${encodeURIComponent(r.c)}">Read its business profile →</a>` : "Business profile not written yet - open the company for its concall summary"}</div></div>`;
+      $("#vcb").innerHTML = `<div class="vc-wrap">
+        <div class="card vc-list"><select id="vcsel" class="vc-sel">${themes.map((t) => `<option ${t === th ? "selected" : ""}>${esc(t)} (${V[t].length})</option>`).join("")}</select>
+          <div class="vc-tl">${themes.map((t) => `<button class="th-t ${t === th ? "on" : ""}" data-t="${esc(t)}"><span>${esc(t)}</span><span class="m">${V[t].length}</span></button>`).join("")}</div></div>
+        <div class="card vc-main">
+          <div class="vc-top"><h2>${esc(th)} <span class="m">${plural(all.length, "company")}</span></h2>
+            <div class="vc-key"><span class="vc-dot vc-l"></span>large <span class="vc-dot vc-m"></span>mid <span class="vc-dot vc-s"></span>small
+              <label class="vc-tog"><input type="checkbox" id="vcsm" ${only ? "checked" : ""}> small only (${nS})</label></div></div>
+          ${[1, 2, 3].map((l, li) => `${li ? `<div class="vc-arrow">▼ supplies the layer above</div>` : ""}
+            <div class="vc-lane vc-lane${l}"><div class="vc-lh"><b>${L[l][0]}</b> <span class="m">${by[l].length} · ${L[l][1]}</span></div>
+              <div class="vc-ps">${by[l].length ? by[l].map((r, i) => pill(r, `${l}-${i}`)).join("") : `<span class="m">None found yet.</span>`}</div>
+              ${pick && pick.startsWith(l + "-") && by[l][+pick.split("-")[1]] ? detail(by[l][+pick.split("-")[1]]) : ""}</div>`).join("")}
+          <div class="m vc-foot">% = share of the company's revenue from this theme, where it says so. Tap a company for what it supplies.</div>
+        </div></div>`;
+      $("#vcb").querySelectorAll("[data-t]").forEach((b) => b.onclick = () => { th = b.dataset.t; pick = null; store.set("vc-theme", th); draw(); });
+      $("#vcsel").onchange = (e) => { th = themes[e.target.selectedIndex]; pick = null; store.set("vc-theme", th); draw(); };
+      $("#vcsm").onchange = (e) => { only = e.target.checked; pick = null; store.set("vc-small", only); draw(); };
+      $("#vcb").querySelectorAll("[data-p]").forEach((b) => b.onclick = () => { pick = pick === b.dataset.p ? null : b.dataset.p; draw(); });
     };
     draw();
   }
