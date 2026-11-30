@@ -7,6 +7,7 @@ The site is plain HTML/JS: it works on GitHub Pages and also opened straight fro
 Data is written as small .js files (not .json) so it also loads from file:// on a laptop or tablet.
 """
 import datetime as dt
+import functools
 import json
 import re
 import shutil
@@ -98,6 +99,14 @@ def canon(items, name="company", code="code", sec="sector"):
         elif s and sec not in it:
             it[sec] = s
     return fixed
+
+
+@functools.lru_cache(maxsize=None)
+def _kw(w, exact=False):
+    """A keyword's pattern, compiled once for the whole build."""
+    if exact:
+        return re.compile(r"(?<![a-z0-9])" + re.escape(w) + r"(?![a-z0-9])")
+    return re.compile(r"\b" + re.escape(w) + r"s?\b")
 
 
 def why_file(tl, stories):
@@ -213,7 +222,7 @@ def why_file(tl, stories):
         seen_ = set()
         for sec_, rows_ in monthly.items():  # its sector's monthly data, or another sector's it clearly talks about
             for d, t, kws in rows_:
-                if (sec_ == sector or sum(len(re.findall(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])", text)) for k in kws) >= 3) and t not in seen_:
+                if (sec_ == sector or sum(len(_kw(k, True).findall(text)) for k in kws) >= 3) and t not in seen_:
                     seen_.add(t)
                     out_.append([d.isoformat(), "data", "around this date: " + t])
         # government decisions still pending: only those that concern this company, with the reason (policy_link):
@@ -243,8 +252,14 @@ def why_file(tl, stories):
     def shifts_of(sector, industry, mine):
         """Its own industry's shifts, and any other industry's shift its own concall / news clearly talks about
         (only specific keywords count, see above)."""
-        hits = lambda x: sum(1 for w in x["kw"] if re.search(r"\b" + re.escape(w) + r"s?\b", mine)) if mine else 0
-        times = lambda x: sum(len(re.findall(r"\b" + re.escape(w) + r"s?\b", mine)) for w in x["kw"]) if mine else 0
+        memo = {}
+
+        def hits(x):  # compiled once per keyword (building patterns in the loop made the site build take ~10 minutes)
+            k = id(x)
+            if k not in memo:
+                memo[k] = sum(1 for w in x["kw"] if _kw(w).search(mine)) if mine else 0
+            return memo[k]
+        times = lambda x: sum(len(_kw(w).findall(mine)) for w in x["kw"]) if mine else 0  # noqa: E731
         rows, seen_ = [], set()
         own = momentum.get((sector, industry)) or []
         others = [x for k, m in momentum.items() if k != (sector, industry) for x in m]

@@ -14,7 +14,13 @@ auto-component makers. Now a decision is linked only with a reason that can be s
 No AI: every link can be traced to the words that made it.
 """
 import math
+import functools
 import re
+
+@functools.lru_cache(maxsize=None)
+def _rx(pattern):
+    """Compile each pattern once (patterns built in loops overflowed re's own cache and slowed the site build)."""
+    return re.compile(pattern)
 
 # Indian states / UTs and the places that stand for them; and foreign governments whose decisions reach exporters
 REGIONS = {
@@ -81,7 +87,7 @@ def _clean_title(t: str) -> str:
 
 
 def _count(text: str, alias: str) -> int:
-    return len(re.findall(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])", text))
+    return len(_rx(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])").findall(text))
 
 
 def region_of(p: dict) -> str | None:
@@ -95,7 +101,7 @@ def region_of(p: dict) -> str | None:
         for r, al in REGIONS.items():
             if r in ("United States", "European Union", "China", "United Kingdom"):
                 continue  # "imports from China" is a subject, not who decides
-            if any(re.search(r"\b" + re.escape(a) + r"(?:'s)? (?:govt|government|cabinet|cm|chief minister)", head) for a in al[:2]):
+            if any(_rx(r"\b" + re.escape(a) + r"(?:'s)? (?:govt|government|cabinet|cm|chief minister)").search(head) for a in al[:2]):
                 return r
     return None
 
@@ -130,7 +136,7 @@ class Linker:
             if not (w in bag or w + "s" in bag or (w.endswith("s") and w[:-1] in bag)):
                 continue
             stem = w[:-1] if w.endswith("s") else w
-            if len(re.findall(r"(?<![a-z])" + re.escape(stem) + r"(?:s|es)?(?![a-z])", text)) < 2:
+            if len(_rx(r"(?<![a-z])" + re.escape(stem) + r"(?:s|es)?(?![a-z])").findall(text)) < 2:
                 continue  # said once in passing is not talking about it
             f = self.df(w)
             if 0 < f <= 0.2:
@@ -144,7 +150,7 @@ class Linker:
         text = self.texts.get(code, "")
         nm = [w for w in re.sub(r"\b(ltd|limited|india|industries|the|co|corporation|company|of)\b|[^a-z0-9 ]", " ", name.lower()).split() if len(w) > 1]
         cos = " | ".join(p.get("cos") or []).lower()
-        if nm and cos and all(re.search(r"\b" + re.escape(w) + r"\b", cos) for w in nm[:2]):
+        if nm and cos and all(_rx(r"\b" + re.escape(w) + r"\b").search(cos) for w in nm[:2]):
             return {"kind": "direct", "region": None, "why": [], "score": 10}
         sec_ok = bool(sector_words & _words(p.get("sectors") or ""))
         topic, hit = self.topic(code, p, set(nm))

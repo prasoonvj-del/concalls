@@ -641,11 +641,11 @@ def main():
             say(f"\n!! Value chains failed:\n{traceback.format_exc()}")
         try:
             import backstory
-            if _t.time() > RUN_START + 60 * 60:
+            if _t.time() > RUN_START + 45 * 60:  # one story can take 5+ minutes when the AIs are slow at night
                 raise RuntimeError("out of time this run")
             import season
             backstory.step(("build-full" if conf["concalls"] else "build-news") if season.build()
-                           else ("full" if conf["concalls"] else "news"), hard_stop=RUN_START + 66 * 60)  # the step itself stops at 75
+                           else ("full" if conf["concalls"] else "news"), hard_stop=RUN_START + 55 * 60)  # the step itself stops at 75
         except Exception:
             say(f"\n!! 'Story so far' failed:\n{traceback.format_exc()}")
         if not conf["concalls"]:
