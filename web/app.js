@@ -1990,7 +1990,8 @@
     const items = [];
     (T.agenda || []).filter((e) => e.when >= today && e.when <= aheadS).forEach((e) => items.push(e));
     // news events: only things still ahead of the day they were reported (otherwise it's the news itself)
-    (T.events || []).filter((e) => e.when >= today && e.when <= aheadS && e.what && e.when > (e.date || "")).forEach((e) => {
+    // the cleaned list (repeats merged, non-events dropped, labels fixed by AI) when there is one, else the raw items
+    (T.events_clean || T.events || []).filter((e) => e.when >= today && e.when <= aheadS && e.what && e.when > (e.date || "")).forEach((e) => {
       if (e.kind === "company" && !big(e.what) && !(e.impact || "").length) return;
       if (!e.kind && /results?\b/i.test(e.what) && !big(e.what)) return;   // older facts: skip small-company results
       if (items.some((x) => x.when === e.when && same(x.what, e.what))) return;

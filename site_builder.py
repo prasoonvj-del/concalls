@@ -541,7 +541,7 @@ def build(quiet=False):
         nfix += canon(track["trackers"].get(k))
     C.say(f"  sectors made consistent: {nfix} items re-tagged to their company's own sector")
     # lighter file: Google News links as their article token only (the page rebuilds them), no repeated pivot headline
-    for k in ("results", "orders", "calls", "pivots", "events", "policy"):
+    for k in ("results", "orders", "calls", "pivots", "events", "events_clean", "policy"):
         for it in track["trackers"].get(k) or []:
             m = re.match(r"https://news\.google\.com/rss/articles/([^?]+)(\?oc=5)?$", it.get("link") or "")
             if m:

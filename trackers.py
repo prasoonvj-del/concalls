@@ -9,6 +9,7 @@ AI cost: one extraction request per ~50 NEW market stories (stories already read
 and one request a week for the review. Prices and the BSE calendar use no AI.
 """
 import datetime as dt
+import hashlib
 import json
 import re
 import time
@@ -322,9 +323,72 @@ def update(stories, pool, cache, now_utc):
                              or (r["status"] == "decided" and r["date"] >= p10)], key=lambda r: r["date"], reverse=True)
     say(f"  trackers: {added} new facts · {len(data['results'])} results, {len(data['orders'])} orders, "
         f"{len(data['calls'])} broker calls, {len(data['pivots'])} pivots, {len([e for e in data['events'] if e['when'] >= today])} upcoming events")
+    try:
+        clean_events(data, cache, today)
+    except Exception as e:
+        say(f"  week-ahead clean-up skipped: {str(e)[:150]}")
     data["updated"] = now_utc.astimezone(IST).isoformat(timespec="minutes")
     C.DATA.mkdir(parents=True, exist_ok=True)
     TRACK_FILE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+EVENTS_PROMPT = """Below are items that news stories said will happen on a coming date, collected automatically for an
+Indian investor's "week ahead" calendar. Today is {today}. Many are repeats, some are wrong or not events at all.
+Make the clean calendar:
+- MERGE repeats of the same event into one line (e.g. 15 lines about one board meeting -> 1 line). When reports give
+  different dates for the same event, use the date from the most recent report.
+- DROP anything that is not a scheduled event that can move Indian stocks: market predictions or stock tips, opinions,
+  "expected to" forecasts of a number, things that already happened (released, hits, closes, announced), record dates,
+  bonus / split dates, F&O ban lists, analyst / investor meets, auctions of flats, unlisted or small companies, consumer
+  or local news, and foreign news with no clear Indian link.
+- KEEP and label correctly: india-policy (RBI, SEBI, Cabinet, GST Council, ministries, auctions of national
+  importance), india-data (GDP, CPI, WPI, IIP, PMI, auto sales, GST collections, trade data, F&O expiry), global
+  (Fed, ECB, BoJ, US data, OPEC, China data), company (board meetings, results, launches, listings of LARGE listed
+  Indian companies or foreign companies with a clear Indian link). RBI and Fed decisions are never "company".
+- what: max 10 words, plain. impact: who in India it affects, max 10 words.
+Answer one line per kept event, nothing else:
+date YYYY-MM-DD | type | what | impact | ids of the merged items (comma-separated)
+
+ITEMS (id | date | reported on | type | what | who it affects):
+{rows}
+"""
+
+
+def clean_events(data, cache, today):
+    """The week-ahead items picked out of news are noisy (repeats, predictions, wrong labels). One AI pass per change
+    merges, drops and relabels them into data["events_clean"] (Qwen first, Nemotron / Gemini behind)."""
+    horizon = (dt.date.fromisoformat(today) + dt.timedelta(days=21)).isoformat()
+    cand = [e for e in data.get("events", []) if today <= e["when"] <= horizon and e["when"] > (e.get("date") or "")]
+    key = hashlib.md5("|".join(sorted(e["uid"] for e in cand)).encode()).hexdigest()[:12] if cand else ""
+    old = cache.get("events_clean") or {}
+    if old.get("k") == key and old.get("today") == today:
+        data["events_clean"] = old["out"]
+        return
+    if not cand:
+        data["events_clean"] = []
+        return
+    rows = "\n".join(f"{i} | {e['when']} | {e.get('date', '')} | {e.get('kind') or '-'} | {e['what']} | {e.get('impact') or '-'}"
+                     for i, e in enumerate(cand))
+    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b")], then=C.Pool(quality=True), wait=150)
+    text, _ = pool.ask(EVENTS_PROMPT.format(today=today, rows=rows), label=f"cleaning {len(cand)} week-ahead items")
+    out = []
+    for ln in text.splitlines():
+        p = [x.strip().strip("*") for x in ln.strip().strip("|").split("|")]
+        if len(p) < 4 or not re.match(r"^\d{4}-\d{2}-\d{2}$", p[0]) or not (today <= p[0] <= horizon):
+            continue
+        typ = p[1].lower().strip()
+        if typ not in ("india-policy", "india-data", "global", "company"):
+            continue
+        ids = [int(x) for x in re.findall(r"\d+", p[4])] if len(p) > 4 else []
+        src = [cand[i] for i in ids if i < len(cand)]
+        link = next((e.get("link") for e in sorted(src, key=lambda e: e.get("date", ""), reverse=True) if e.get("link")), "")
+        out.append({"when": p[0], "kind": typ, "what": p[2][:120], "impact": (p[3] if p[3] != "-" else "")[:100],
+                    "link": link, "date": min((e.get("date") or "") for e in src) if src else "", "n": len(src)})
+    if not out:
+        raise C.AIError("the clean-up came back empty - keeping the raw list")
+    data["events_clean"] = sorted(out, key=lambda e: e["when"])
+    cache["events_clean"] = {"k": key, "today": today, "out": data["events_clean"]}
+    say(f"  week ahead: {len(cand)} news items -> {len(out)} events")
 
 
 # ============================================================================ screening: noise out, sizes checked
