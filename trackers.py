@@ -714,18 +714,33 @@ SERIES = [
     ("^CNXENERGY", "Nifty Energy", "India indices", "pts", "Oil & Gas"),
     ("^CNXINFRA", "Nifty Infra", "India indices", "pts", "Construction & Infrastructure"),
     ("^CNXPSUBANK", "Nifty PSU Bank", "India indices", "pts", "Banks"),
-    ("NIFTY_MIDCAP_100.NS", "Nifty Midcap 100", "India indices", "pts", ""),
-    ("^CNXSC", "Nifty Smallcap 100", "India indices", "pts", ""),
+    ("NIFTYMIDCAP150.NS", "Nifty Midcap 150", "India indices", "pts", ""),
+    ("NIFTYSMLCAP250.NS", "Nifty Smallcap 250", "India indices", "pts", ""),
+    ("^CNXPSE", "Nifty PSE", "India indices", "pts", "Government-owned companies: PSU banks, oil, power, defence"),
+    ("^CNXCONSUM", "Nifty India Consumption", "India indices", "pts", "FMCG & Food, Automobiles, Consumer Durables, Retail"),
+    ("^INDIAVIX", "India VIX (fear gauge)", "India indices", "pts", "Expected Nifty swings over the next month: high = nervous market, costlier options"),
     ("BZ=F", "Brent crude", "Energy", "$/bbl", "Oil & Gas: refiners & OMCs gain when it falls; paints, tyres, aviation, chemicals use it as raw material"),
     ("NG=F", "Natural gas (US)", "Energy", "$/MMBtu", "Fertilisers & Agrochemicals, city gas, Power & Utilities"),
+    ("CALC:CRACK", "Refining margin (3-2-1 crack)", "Energy", "$/bbl", "Refiners: Reliance, BPCL, HPCL, IOC, MRPL, CPCL - what turning 3 barrels of crude into 2 of petrol and 1 of diesel earns (US prices; Singapore margins move with it)"),
+    ("TTF=F", "Natural gas (Europe TTF)", "Energy", "€/MWh", "Sets imported LNG prices: Petronet LNG, GAIL, city gas (IGL, MGL, Gujarat Gas), fertilisers"),
+    ("JKM=F", "LNG (Asia JKM)", "Energy", "$/MMBtu", "Spot LNG India buys: Petronet LNG volumes, city gas margins, gas-based power and fertilisers"),
+    ("BWET", "Tanker freight (crude & product)", "Shipping & freight", "$", "Breakwave tanker fund - holds freight futures for VLCC crude tankers (Middle East-China) and product tankers. Rising = higher charter rates for Great Eastern Shipping, SCI"),
+    ("BDRY", "Dry bulk freight (Capesize, Panamax)", "Shipping & freight", "$", "Breakwave dry bulk fund - holds freight futures for ships carrying iron ore, coal, grain. Great Eastern Shipping's dry bulk fleet; cost of coal and ore imports"),
+    ("DREWRY:WCI", "Container freight (Drewry WCI)", "Shipping & freight", "$ per 40ft", "Drewry World Container Index, weekly. High rates: costlier for exporters (textiles, chemicals, auto parts), better for SCI's liners, container ports and logistics"),
     ("CT=F", "Cotton", "Agri", "US¢/lb", "Textiles & Apparel: cotton is the main raw material for spinners"),
     ("SB=F", "Sugar", "Agri", "US¢/lb", "Agri & Sugar: export realisations of sugar mills"),
     ("ZW=F", "Wheat", "Agri", "US¢/bu", "FMCG & Food: flour-based food makers"),
     ("KC=F", "Coffee", "Agri", "US¢/lb", "FMCG & Food: coffee plantation & beverage companies"),
+    ("ZL=F", "Soybean oil", "Agri", "US¢/lb", "Edible oils (AWL Agri, Patanjali Foods, Gokul Agro) and FMCG; moves with palm oil, India's main edible oil import"),
+    ("ZM=F", "Soybean meal", "Agri", "$/short ton", "Poultry and cattle feed: Venky's, Godrej Agrovet - feed is most of a broiler's cost"),
+    ("ZC=F", "Corn (maize)", "Agri", "US¢/bu", "Starch and grain ethanol (Gulshan Polyols, Sukhjit, distilleries), poultry feed"),
+    ("CC=F", "Cocoa", "Agri", "$/t", "Chocolate and confectionery: Nestlé India, Hershey's / Mondelez suppliers"),
     ("HRC=F", "Steel (US hot-rolled coil)", "Metals", "$/t", "Metals & Mining (steel makers); Automobiles, Capital Goods, Consumer Durables use steel"),
     ("TIO=F", "Iron ore", "Metals", "$/t", "Mining (NMDC, Lloyds Metals) gain; steelmakers without captive mines (JSW Steel) pay more"),
     ("HG=F", "Copper", "Metals", "$/lb", "Metals & Mining (Hindustan Copper, Vedanta); Electrical & Electronics, cables, wires"),
     ("ALI=F", "Aluminium", "Metals", "$/t", "Metals & Mining (Hindalco, Nalco, Vedanta); Auto Components, packaging"),
+    ("ZNC=F", "Zinc", "Metals", "$/t", "Hindustan Zinc, Vedanta (miners gain); galvanising cost for steel pipes and towers"),
+    ("LED=F", "Lead", "Metals", "$/t", "Batteries: Exide, Amara Raja - lead is most of a lead-acid battery's cost; recyclers (Gravita)"),
     ("GC=F", "Gold", "Metals", "$/oz", "Jewellery retailers, gold-loan NBFCs (Muthoot, Manappuram)"),
     ("SI=F", "Silver", "Metals", "$/oz", "Hindustan Zinc; solar & electronics"),
     ("INR=X", "US dollar / rupee", "Currency & rates", "Rs per $", "IT & Software and Pharma export earnings rise with a weaker rupee; importers and Oil & Gas lose"),
@@ -735,6 +750,8 @@ SERIES = [
     ("^GSPC", "S&P 500", "Global", "pts", "IT & Software (US clients), global risk mood"),
     ("^IXIC", "Nasdaq", "Global", "pts", "IT & Software"),
     ("^HSI", "Hang Seng", "Global", "pts", "China demand for metals & chemicals"),
+    ("^SOX", "Semiconductor index (US)", "Global", "pts", "Electronics manufacturing (Dixon, Kaynes, Syrma), chip-design services (Tata Elxsi, L&T Tech)"),
+    ("LIT", "Lithium & battery stocks", "Global", "$", "EV and battery chain: battery makers, EV two-wheelers, BESS - lithium price mood"),
 ]
 
 
@@ -766,13 +783,46 @@ def fetch_one(sess, sym):
     return None
 
 
+def _crack(sess):
+    """US 3-2-1 crack spread, $/bbl: (2 x petrol + 1 x diesel - 3 x crude) / 3, from NYMEX futures."""
+    rb, ho, cl = (dict(fetch_one(sess, s) or []) for s in ("RB=F", "HO=F", "CL=F"))
+    days = sorted(set(rb) & set(ho) & set(cl))
+    return [[d, round((2 * rb[d] * 42 + ho[d] * 42 - 3 * cl[d]) / 3, 2)] for d in days] or None
+
+
+def _drewry(sess, prev_pts):
+    """Drewry World Container Index ($ per 40ft), published each Thursday; we keep our own weekly history."""
+    try:
+        r = sess.get("https://www.drewry.co.uk/supply-chain-advisors/supply-chain-expertise/world-container-index-assessed-by-drewry", timeout=30)
+        t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", r.text))
+        d = re.search(r"assessment for \w+, (\d{1,2} \w{3} \d{4})", t)
+        v = re.search(r"World Container Index \(WCI\)[^$]{0,160}?to \$([\d,]+) per 40ft", t)
+        if not d or not v:
+            return None
+        day = dt.datetime.strptime(d.group(1), "%d %b %Y").strftime("%Y-%m-%d")
+        val = float(v.group(1).replace(",", ""))
+        pts = [p for p in (prev_pts or []) if p[0] != day]
+        m = re.search(r"(increased|decreased|rose|fell|dropped|climbed)\s+(\d+(?:\.\d+)?)%\s+to \$", t)
+        if not pts and m:  # first reading: the week before, from the stated change
+            ch = float(m.group(2)) / 100 * (1 if m.group(1) in ("increased", "rose", "climbed") else -1)
+            pts = [[(dt.date.fromisoformat(day) - dt.timedelta(days=7)).isoformat(), round(val / (1 + ch))]]
+        return sorted(pts + [[day, val]])[-260:]
+    except Exception:
+        return None
+
+
 def update_markets():
     old = load(MARKET_FILE, {"series": []})
     prev = {s["sym"]: s for s in old.get("series", [])}
     sess = _session()
     out, ok = [], 0
     for sym, name, group, unit, note in SERIES:
-        pts = fetch_one(sess, sym)
+        if sym == "CALC:CRACK":
+            pts = _crack(sess)
+        elif sym == "DREWRY:WCI":
+            pts = _drewry(sess, (prev.get(sym) or {}).get("pts"))
+        else:
+            pts = fetch_one(sess, sym)
         if pts:
             ok += 1
         elif sym in prev:
@@ -946,8 +996,10 @@ def period_reviews(pool=None):
                 WEEKLY_FILE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
 
-SC_PICK = ["Nifty 50", "Nifty Midcap 100", "Nifty Smallcap 100", "Nifty Bank", "Nifty IT", "Nifty Pharma", "Nifty Auto",
-           "Nifty FMCG", "Nifty Metal", "Nifty Realty", "Nifty Energy", "Nifty PSU Bank", "Nifty Infra", "Brent crude",
+SC_PICK = ["Nifty 50", "Nifty Midcap 150", "Nifty Smallcap 250", "Nifty Bank", "Nifty IT", "Nifty Pharma", "Nifty Auto",
+           "Nifty FMCG", "Nifty Metal", "Nifty Realty", "Nifty Energy", "Nifty PSU Bank", "Nifty Infra", "Nifty PSE", "Brent crude",
+           "Refining margin (3-2-1 crack)", "Tanker freight (crude & product)", "Dry bulk freight (Capesize, Panamax)",
+           "Container freight (Drewry WCI)",
            "Gold", "Silver", "Copper", "US dollar / rupee", "Dollar index", "US 10-year yield", "S&P 500", "Nasdaq", "Hang Seng"]
 
 
