@@ -293,8 +293,18 @@ def why_file(tl, stories):
             row["ev"] = ev
         if code in top:
             row["top"] = top[code]
-        if ra_by.get(code):
-            row["ra"] = ra_by[code]
+        # read-across only on specific words: "credit costs" or the company's own industry name ("auto components")
+        # say nothing about it in particular (Bajaj Finance's two-wheeler loans are not SBI Card's business)
+        ra_ok = []
+        for x in ra_by.get(code) or []:
+            own_ = {w for w in re.findall(r"[a-z]{4,}", (row.get("s", "") + " " + row.get("i", "")).lower())}
+            phr = [k.strip() for k in (x[4] or "").split(",") if k.strip()]
+            good = [k for k in phr if linker and not (set(re.findall(r"[a-z]{4,}", k.lower())) <= own_)
+                    and all(linker.df(w) <= 0.08 for w in re.findall(r"[a-z]{4,}", k.lower()))]
+            if good:
+                ra_ok.append(x[:4] + [", ".join(good)])
+        if ra_ok:
+            row["ra"] = ra_ok
         if code in short:  # on Market Desk's early-signal shortlist today
             x = short[code]
             row["early"] = {"s": x["s"], "k": x["k"], "since": x["since"], "move": x.get("move")}
