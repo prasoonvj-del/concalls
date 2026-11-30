@@ -1,0 +1,59 @@
+# Working on Market Desk – guide for AI coding agents (and future helpers)
+
+Read this before changing anything. `README.md` is for the user; this is for whoever edits the code.
+The owner is a chartered accountant who trades Indian stocks. He is not a programmer: don't ask him to run code;
+when you finish, tell him in a few plain lines what changed and when it shows on the site.
+
+## What it is
+A free, automatic research site: https://prasoonvj-del.github.io/concalls/
+- GitHub repo `prasoonvj-del/concalls`. Code on `main`; all saved data on the `data` branch (never edit it by hand
+  while an update is running).
+- `.github/workflows/daily.yml` runs 7 times a day (IST 5:10, 7:10, 10:10, 14:10, 16:10, 19:10, 22:10; the 5:10 and
+  14:10 runs also do concall summaries). Each run: read news and filings -> AI write-ups -> build the site -> save data
+  -> publish to GitHub Pages. The build step is stopped by GitHub at **75 minutes**: everything must finish well before.
+- Everything is free: GitHub Actions on a public repo, free AI allowances, free data. Never add a paid service.
+
+## Files
+| File | What |
+|---|---|
+| `daily.py` | One update from start to end; the order of steps; time budget (`RUN_START`); writes `data/health.json` |
+| `concalls.py` | AI providers and the fallback chain (`AI`, `Pool`, `Pool.picked`), BSE filings, concall summaries, `say`, `HEALTH` |
+| `news.py` | Feeds, story grouping, sorting stories (Qwen), sector briefs, big picture, Tech / Auto / Sports pages |
+| `trackers.py` | Facts pulled from news (results, orders, broker calls, events, pivots, policy) and their checks; market prices (`SERIES`); week / month / quarter reviews |
+| `backstory.py` | "Story so far" and the business section: web research (Groq search -> Tavily -> Wikipedia/Google News) then Nemotron writes |
+| `segments.py`, `valuechain.py`, `decks.py`, `highlights.py`, `watch.py`, `timeline.py` | Business mix, theme value chains, investor decks, top-10, follow-through, company timelines |
+| `site_builder.py` | Turns `data/*.json` into `public/` (fingerprinted files) |
+| `web/app.js`, `web/app.css`, `web/index.html` | The site (plain JS, no build step) |
+| `tools/` | One-off tests and trials, run on GitHub by `.github/workflows/scout.yml` (by hand) |
+
+## Which AI does what (all free allowances; tested 29 Nov 2026)
+| Job | First | Then |
+|---|---|---|
+| Sorting news stories, checking pivots, value chains, week-ahead clean-up | Qwen 3.8 on Groq (fast) | Gemini Flash / Lite |
+| Concall summaries, sector briefs, big picture, Tech/Auto/Sports pages, business sections | Nemotron on NVIDIA | Gemini full models, OpenRouter |
+| Week / month / quarter reviews | MiniMax M3.1 on NVIDIA | Nemotron, Gemini |
+| Bulk side jobs (business mix, deck summaries) | Gemini Lite | others |
+| Web research for stories | Groq search (gpt-oss) | Tavily (capped 45/day, 950/month), then open sources |
+Keys are GitHub secrets: GEMINI, GROQ, NVIDIA, OPENROUTER, MISTRAL, TAVILY (`*_API_KEY`). SambaNova now wants a card.
+
+## Rules that matter
+1. **Time.** A step that can be slow must have a deadline and stop cleanly. Background jobs (business mix, value
+   chains) only run before 3 pm IST (`C.heavy_ok()`) and only on fast models - a slow fallback once pushed an update
+   past 75 minutes (30 Nov 2026).
+2. **Never blank.** If an AI fails, keep the last good write-up and say so in the log; never publish an empty section.
+3. **Noise.** Anything the AI pulls out of news is checked before it's shown: rules first (cheap, always run), then
+   one AI review, and what is dropped stays dropped (`cache["screened_out"]`). Pivots: size vs the company's revenue.
+   Broker calls: research / trading picks / automated scores. Week ahead: `clean_events`.
+4. **Quotas.** Do not add a job that calls an AI for every story or company on every run. Cache by a key of the
+   input and redo only when the input changes. Prefer one request per batch.
+5. **Check before claiming.** Test on GitHub (scout workflow) with real data, read the output, and only then tell
+   the owner it works. Look at the page on desktop and tablet sizes.
+6. **Commits.** Small, with a plain-English first line. Don't commit secrets. Don't add GitHub Actions minutes-hungry
+   workflows beyond what exists.
+
+## When something breaks
+- GitHub emails the owner when an update fails. The site's **More → System status** page shows each update's time,
+  which AIs answered / failed / ran out, and what step failed.
+- Read the run log: `gh run list -w daily.yml`, `gh run view <id> --log`. Search for `!!` (failed steps), `out of
+  time`, `unavailable`, `daily free limit`.
+- Undo a bad change: `git revert <commit>` and push; the next update uses it.

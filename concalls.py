@@ -220,8 +220,23 @@ def md(text):
     return mdlib.markdown("\n".join(out), extensions=["tables", "sane_lists"])
 
 
+HEALTH = {"errors": [], "kept": 0, "ok": {}, "fail": {}, "quota": {}}  # this run's record (written by daily.py)
+
+
 def say(msg=""):
     print(msg, flush=True)
+    m = str(msg)
+    if m.lstrip().startswith("!!"):
+        ls = [x.strip() for x in m.strip().splitlines() if x.strip()]
+        HEALTH["errors"].append((ls[0] + (" " + ls[-1] if len(ls) > 1 else ""))[:200])
+    if "keeping the earlier" in m or "keeping the last good" in m:
+        HEALTH["kept"] += 1
+
+
+def heavy_ok():
+    """Bulk background reading (business mix, value chains) runs before 3 pm IST only, so the evening news
+    updates always have free AI allowance left."""
+    return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).hour < 15
 
 
 def load_lib():
@@ -647,10 +662,16 @@ class Pool:
         last = None
         tried = self.providers()
         for i, ai in enumerate(tried):
+            name = f"{ai.provider} {ai.model}".strip()
             try:
-                return job(ai), ai
+                out = job(ai), ai
+                HEALTH["ok"][name] = HEALTH["ok"].get(name, 0) + 1
+                return out
             except AIError as e:
                 last = e
+                HEALTH["fail"][name] = HEALTH["fail"].get(name, 0) + 1
+                if isinstance(e, QuotaOver) or re.search(r"(?i)daily|limit is used up|quota", str(e)):
+                    HEALTH["quota"].setdefault(name, (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).strftime("%H:%M"))
                 if re.search(r"\b402\b|payment method", str(e), re.I):  # wants a card: leave it out for the whole run
                     Pool.dead.add(ai.provider)
                     self.chain = [a for a in self.chain if a is not ai] or self.chain

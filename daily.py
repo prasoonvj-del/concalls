@@ -12,6 +12,7 @@ Settings: the [cloud] section of config.ini. API keys: GEMINI_API_KEY / GROQ_API
 """
 import configparser
 import datetime as dt
+import json
 import os
 import time as _t
 RUN_START = _t.time()  # the workflow step is stopped at 75 minutes - everything here finishes well before
@@ -627,14 +628,14 @@ def main():
             say(f"\n!! Deck summaries failed:\n{traceback.format_exc()}")
         try:  # how each company's revenue splits, and per industry why margins differ (Lite, ~2 s each)
             import segments
-            if _t.time() < RUN_START + 50 * 60:
+            if _t.time() < RUN_START + 50 * 60 and C.heavy_ok():
                 segments.step(C.load_lib(), C.Pool(bulk=True), limit=60 if conf["concalls"] else 25,
                               deadline=RUN_START + 56 * 60)
         except Exception:
             say(f"\n!! Business mix failed:\n{traceback.format_exc()}")
         try:  # which themes each company supplies, and at which layer (Qwen first, ~2 s per 6 companies)
             import valuechain
-            if _t.time() < RUN_START + 52 * 60:
+            if _t.time() < RUN_START + 52 * 60 and C.heavy_ok():
                 valuechain.step(C.load_lib(), limit=120 if conf["concalls"] else 60, deadline=RUN_START + 50 * 60)
         except Exception:
             say(f"\n!! Value chains failed:\n{traceback.format_exc()}")
@@ -705,9 +706,25 @@ def main():
         timeline.update()
     except Exception:
         say(f"\n!! Company timelines failed:\n{traceback.format_exc()}")
+    _health(conf)
     say("\n================ WEBSITE ================")
     site_builder.build()
     say(f"\nAll done in {(time.time() - started) / 60:.0f} minutes.")
+
+
+def _health(conf):
+    """One line per update in data/health.json (last 120): how long it took, which AIs answered, failed or ran out,
+    what broke, how many write-ups were kept from before. Shown on the site's System status page."""
+    try:
+        f = C.DATA / "health.json"
+        H = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"runs": []}
+        ist = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)
+        H["runs"] = ([{"at": ist.strftime("%Y-%m-%d %H:%M"), "min": round((_t.time() - RUN_START) / 60),
+                       "mode": "full" if conf.get("concalls") else "news", **{k: C.HEALTH[k] for k in ("ok", "fail", "quota", "kept")},
+                       "errors": C.HEALTH["errors"][:8]}] + H.get("runs", []))[:120]
+        f.write_text(json.dumps(H, ensure_ascii=False), encoding="utf-8")
+    except Exception as e:
+        say(f"  (health record not written: {e})")
 
 
 if __name__ == "__main__":

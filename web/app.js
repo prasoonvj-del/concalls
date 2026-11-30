@@ -2436,6 +2436,43 @@
     draw();
   }
 
+  /** System status: is Market Desk updating on time, which free AIs answered or ran out, what broke. */
+  async function pageStatus() {
+    if (!window.DESK_HEALTH) { try { await loadScript("data/health.js"); } catch (e) { window.DESK_HEALTH = { runs: [] }; } }
+    const R = (window.DESK_HEALTH || {}).runs || [];
+    const now = new Date();
+    const age = R.length ? (now - new Date(R[0].at.replace(" ", "T") + ":00+05:30")) / 3600000 : null;
+    const days = {}; R.forEach((r) => { (days[r.at.slice(0, 10)] = days[r.at.slice(0, 10)] || []).push(r); });
+    const last7 = Object.keys(days).sort().reverse().slice(0, 7);
+    const quota = {}; last7.forEach((d) => days[d].forEach((r) => Object.entries(r.quota || {}).forEach(([k, t]) => {
+      const q = quota[k] = quota[k] || {}; if (!q[d] || t < q[d]) q[d] = t; })));
+    const warn = [];
+    if (age == null) warn.push(["bad", "No update has been recorded yet - the record starts with the next update."]);
+    else if (age > 6) warn.push(["bad", `The last update finished ${age.toFixed(0)} hours ago - normally there is one every 2-4 hours. Check the email from GitHub about a failed run.`]);
+    last7.slice(0, 2).forEach((d) => { if (days[d].length < 5 && d < now.toISOString().slice(0, 10)) warn.push(["bad", `Only ${days[d].length} updates finished on ${d} (usually 7) - some failed or ran out of time.`]); });
+    const errs = R.slice(0, 10).flatMap((r) => (r.errors || []).map((e) => `${r.at}: ${e.replace(/^!+\s*/, "")}`));
+    if (errs.length) warn.push(["mid", `${plural(errs.length, "step")} failed in the last 10 updates (the rest of each update still ran).`]);
+    const slow = R.slice(0, 14).filter((r) => r.min >= 65);
+    if (slow.length) warn.push(["mid", `${plural(slow.length, "update")} took over 65 minutes (the limit is 75).`]);
+    Object.entries(quota).forEach(([k, q]) => { const early = Object.values(q).filter((t) => t < "15:00").length;
+      if (early >= 3) warn.push(["mid", `${k}'s free daily allowance ran out before 3 pm on ${early} of the last 7 days.`]); });
+    if (!warn.length) warn.push(["ok", "All good: updates are on time and nothing broke recently."]);
+    const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
+    const prov = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k.replace(/^(\w+) .*\//, "$1 "))} ${v}`).join(", ");
+    view.innerHTML = `<h1>System status</h1>
+      <div class="sub">Each update records how long it took, which free AIs answered, which ran out of their daily allowance, and what broke · updated with every run</div>
+      <div class="card">${warn.map(([c, t]) => `<div class="st-w st-${c}">${c === "ok" ? "✓" : c === "bad" ? "✕" : "!"} ${esc(t)}</div>`).join("")}</div>
+      ${Object.keys(quota).length ? `<div class="card"><h2>When free allowances ran out <span class="m">last 7 days · the time it first happened</span></h2>
+        <div class="tw"><table class="tt"><tr><th>AI</th>${last7.map((d) => `<th>${d.slice(5)}</th>`).join("")}</tr>
+        ${Object.entries(quota).map(([k, q]) => `<tr><td>${esc(k)}</td>${last7.map((d) => `<td>${q[d] || "–"}</td>`).join("")}</tr>`).join("")}</table></div></div>` : ""}
+      ${errs.length ? `<div class="card"><h2>What failed recently</h2>${errs.slice(0, 12).map((e) => `<div class="m st-e">${esc(e)}</div>`).join("")}</div>` : ""}
+      <div class="card"><h2>Recent updates <span class="m">${R.length} recorded</span></h2><div class="tw"><table class="tt">
+        <tr><th>Finished</th><th>Kind</th><th>Minutes</th><th>AI answers</th><th>AI failures</th><th>Write-ups kept from before</th></tr>
+        ${R.slice(0, 30).map((r) => `<tr><td>${esc(r.at.slice(5))}</td><td>${esc(r.mode)}</td><td class="${r.min >= 65 ? "dn" : ""}">${r.min}</td>
+          <td title="${esc(prov(r.ok))}">${sum(r.ok)}</td><td title="${esc(prov(r.fail))}" class="${sum(r.fail) > 10 ? "dn" : ""}">${sum(r.fail)}</td><td>${r.kept || 0}</td></tr>`).join("")}</table></div>
+        <div class="m">Hover (or long-press) the AI numbers to see which AI answered or failed.</div></div>`;
+  }
+
   async function pageTrackers(which) {
     const D = await getTrack();
     const T = D.trackers || {};
@@ -2737,6 +2774,7 @@
       else if (tab === "notes") pageNotes();
       else if (tab === "search") await pageSearch(arg ? decodeURIComponent(arg) : "");
       else if (tab === "settings") pageSettings();
+      else if (tab === "status") await pageStatus();
       else if (tab === "watchlist") await pageWatchlist();
       else if (tab === "mydesk") { location.replace("#" + store.get("mydesk", "watchlist")); return; }
       else await pageToday(null);

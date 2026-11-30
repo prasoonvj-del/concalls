@@ -465,6 +465,11 @@ def build(quiet=False):
             encoding="utf-8")
     except Exception as e:
         C.say(f"  (business mix not added: {e})")
+    try:  # system status: one line per update
+        H = json.loads((C.DATA / "health.json").read_text(encoding="utf-8")) if (C.DATA / "health.json").exists() else {"runs": []}
+        (data / "health.js").write_text(_js("DESK_HEALTH", None, H), encoding="utf-8")
+    except Exception as e:
+        C.say(f"  (status page data not added: {e})")
     try:  # value chains: who supplies each theme, by layer, with size and whether we have its business profile
         import valuechain
         try:
@@ -630,7 +635,7 @@ def build(quiet=False):
     js = js.replace('const BUILD = ""', 'const BUILD = "' + stamp + '"')
     (data / "build.js").write_text(f'window.DESK_BUILD_NOW = "{stamp}";', encoding="utf-8")
     for f in ("concalls", "readacross", "newsarchive", "directory", "search", "tlindex", "bsindex", "conews",
-              "trackers", "presentations", "segments", "valuechain"):
+              "trackers", "presentations", "segments", "valuechain", "health"):
         js = js.replace(f'loadScript("data/{f}.js")', f'loadScript("data/{f}.js?v={vh("data/" + f + ".js")}")')
     for f in ("cctext", "reads", "global", "hlindex"):
         js = js.replace(f'"data/{f}.js" + CCV', f'"data/{f}.js?v={vh("data/" + f + ".js")}"')

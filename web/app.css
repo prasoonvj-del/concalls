@@ -557,3 +557,7 @@ details.tk-ch[open]>summary{margin-bottom:8px}
 .vc-d{margin-top:9px;padding:9px 11px;border-radius:9px;background:var(--surface);border:1px solid var(--line-2,rgba(127,127,127,.2));font-size:13.5px;line-height:1.5}
 .vc-foot{font-size:12px;margin-top:8px}
 @media (max-width:820px){.vc-wrap{grid-template-columns:1fr}.vc-list{position:static;max-height:none}.vc-tl{display:none}.vc-sel{display:block}}
+/* System status */
+.st-w{padding:7px 10px;border-radius:8px;margin:4px 0;font-size:14px}
+.st-ok{background:rgba(40,160,90,.10)}.st-mid{background:rgba(230,150,40,.12)}.st-bad{background:rgba(200,60,60,.12)}
+.st-e{font-size:12.5px;padding:3px 0;border-top:1px solid var(--line)}
