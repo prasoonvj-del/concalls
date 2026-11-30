@@ -402,8 +402,7 @@ def clean_events(data, cache, today):
         return
     rows = "\n".join(f"{i} | {e['when']} | {e.get('date', '')} | {e.get('kind') or '-'} | {e['what']} | {e.get('impact') or '-'}"
                      for i, e in enumerate(cand))
-    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("nvidia", "minimaxai/minimax-m3.1-flash")],
-                         then=C.Pool(quality=True), wait=240)
+    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("ai", "gemini-flash-latest")], wait=120)  # fast models only
     try:
         text, _ = pool.ask(EVENTS_PROMPT.format(today=today, rows=rows), label=f"cleaning {len(cand)} week-ahead items")
     except C.AIError as e:

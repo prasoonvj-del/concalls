@@ -635,7 +635,7 @@ def main():
         try:  # which themes each company supplies, and at which layer (Qwen first, ~2 s per 6 companies)
             import valuechain
             if _t.time() < RUN_START + 52 * 60:
-                valuechain.step(C.load_lib(), limit=150 if conf["concalls"] else 90, deadline=RUN_START + 57 * 60)
+                valuechain.step(C.load_lib(), limit=120 if conf["concalls"] else 60, deadline=RUN_START + 50 * 60)
         except Exception:
             say(f"\n!! Value chains failed:\n{traceback.format_exc()}")
         try:

@@ -115,7 +115,9 @@ def step(lib, limit=150, deadline=None):
         return
     SAY(f"\nValue chains: {len(todo)} companies to read ...")
     try:
-        pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b")], then=C.Pool(quality=True), wait=150)
+        # fast models only: if Qwen's free allowance is used up, stop and carry on next update - a slow model here
+        # once pushed a whole update past its time limit
+        pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("ai", "gemini-flash-lite-latest")], wait=90)
     except C.AIError as e:
         SAY(f"  value chains skipped: {e}")
         return
@@ -132,8 +134,8 @@ def step(lib, limit=150, deadline=None):
             SAY(f"  {e}")
             break
         except C.AIError as e:
-            SAY(f"  value chains: {str(e)[:100]}")
-            continue
+            SAY(f"  value chains paused until the next update: {str(e)[:100]}")
+            break
         if os.environ.get("VC_DEBUG"):
             data.setdefault("_raw", []).append({"batch": [c["company"] for c in batch], "text": text[:4000],
                                                 "mat0": mats[batch[0]["code"]][:600]})
