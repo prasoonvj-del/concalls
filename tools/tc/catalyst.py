@@ -27,9 +27,31 @@ DEC_TXT = {"direct": "decision about it", "regional": "state decision where it w
 
 
 def _ahead(md: dict):
-    """(date, kind, text, link) from Market Desk's 'ahead' rows; older rows have no link kind."""
+    """(date, kind, text, link) from Market Desk's 'ahead' rows; older rows have no link kind. A pending decision
+    that would hurt the company ('-' as 5th field) is not something to look forward to: skipped here, see flags."""
     for a in md.get("ahead") or []:
+        if len(a) > 4 and a[1] == "decision" and a[4] == "-":
+            continue
         yield a[0], a[1], a[2], (a[3] if len(a) > 3 else "")
+
+
+def _when_ago(d: date, today: date) -> str:
+    n = (today - d).days
+    return "today" if n <= 0 else "yesterday" if n == 1 else f"{n} days ago"
+
+
+def clip(t: str, n: int) -> str:
+    """Cut at a word, not mid-number ('grew 1' from 'grew 1.8%')."""
+    t = (t or "").strip()
+    if len(t) <= n:
+        return t
+    cut = t[:n].rsplit(" ", 1)[0].rstrip(",;:-")
+    return cut + "…"
+
+
+def short_name(n: str, k: int = 26) -> str:
+    """'Akums Drugs and Pharmaceuticals Ltd' -> 'Akums Drugs and…' - no 'Ltd', cut at a word."""
+    return clip(re.sub(r"\s+(Ltd|Limited)\.?$", "", n or ""), k)
 
 
 def cloud_cross_ago(I: dict, n: int = 10) -> tuple:
@@ -60,7 +82,7 @@ def peers_line(p: dict, short: bool = False) -> str:
         return ""
     what = "broke down below the cloud" if short else "broke out above the cloud"
     more = f" (+{len(p['names']) - 4} more)" if len(p["names"]) > 4 else ""
-    return f"{len(p['names'])} of {p['of']} other {p['ind']} stocks {what} in the last 2 weeks: {', '.join(p['names'][:4])}{more}"
+    return f"{len(p['names'])} of {p['of']} other {p['ind']} stocks {what} in the last 2 weeks: {', '.join(short_name(x) for x in p['names'][:4])}{more}"
 
 
 KIND_W = {"pivot": 2.0, "order": 2.0, "broker": 1.0, "result": 1.0, "deck": 0.5, "policy": 0.5}
@@ -118,10 +140,26 @@ def grade(md: dict, r: dict, today: date | None = None) -> dict:
         if dr == "tailwind" and n_ra < 2:
             n_ra += 1
             pts["evidence"] += 1
-            build.append((dd, f"read-across from {src}'s concall: {trend[:100]}"))
+            build.append((dd, f"read-across from {src}'s concall: {clip(trend, 110)}"))
         elif dr == "headwind":
             pts["evidence"] -= 1
-            flags.append(f"read-across headwind from {src}'s concall: {trend[:90]}")
+            flags.append(f"read-across headwind from {src}'s concall: {clip(trend, 110)}")
+    # decisions already taken (duty cut, scheme, PLI, notification) in the last 3 weeks that reach this company:
+    # the news is out, the smaller names often haven't moved yet
+    for d, sg, t, lk in (md.get("pol") or [])[:3]:
+        dd = _d(d)
+        if not dd or (today - dd).days > 21 or lk not in DEC_W:
+            continue
+        t = t.removeprefix("names it - ")
+        if sg == "+":
+            pts["evidence"] += DEC_W[lk]
+            build.append((dd, f"{DEC_TXT[lk]} taken {_when_ago(dd, today)}, in its favour: {t}"))
+        elif sg == "-":
+            pts["evidence"] -= DEC_W[lk]
+            flags.append(f"{DEC_TXT[lk]} taken {_when_ago(dd, today)}, against it: {clip(t, 120)}")
+    for a in md.get("ahead") or []:
+        if len(a) > 4 and a[1] == "decision" and a[4] == "-" and (a[3] if len(a) > 3 else "") in DEC_W:
+            flags.append(f"pending {DEC_TXT[a[3]]} that would hurt it: {clip(a[2].removeprefix('names it - '), 120)}")
     if md.get("top"):
         pts["evidence"] += 1.5
         build.append((today, f"on Market Desk's Top 10 today (#{md['top'].get('r')}: {md['top'].get('h', '')[:80]})"))
@@ -143,7 +181,9 @@ def grade(md: dict, r: dict, today: date | None = None) -> dict:
             pts["ahead"] += 3
             coming.append((dd, "company said due: " + t))
         elif k == "data":  # sector-wide, so worth less than something the company itself said is coming
-            pts["ahead"] += 1.5 if "data" not in seen_k else 0.25
+            if any(c[0] == dd and c[1].startswith("monthly data") for c in coming):
+                continue  # the same day's numbers described twice (vehicle sales / Vahan registrations)
+            pts["ahead"] += 0.5 if "data" not in seen_k else 0  # a sector's monthly number rarely moves one stock
             coming.append((dd, t.replace("around this date: ", "monthly data: ")))
         elif k == "results":
             pts["ahead"] += 1.5
@@ -535,7 +575,13 @@ def short_view(md: dict | None, today: date) -> dict:
     for d, dr, src, trend, kw in (md.get("ra") or [])[:3]:
         dd = _d(d)
         if dr == "headwind" and dd and (today - dd).days <= 90:
-            notes.append(f"read-across headwind from {src}: {trend[:90]}")
+            notes.append(f"read-across headwind from {src}: {clip(trend, 110)}")
+    for d, sg, t, lk in (md.get("pol") or [])[:3]:  # a decision taken against it backs the short; one for it warns
+        dd = _d(d)
+        if dd and (today - dd).days <= 21 and lk in DEC_W and sg == "-":
+            notes.append(f"{DEC_TXT[lk]} taken {_when_ago(dd, today)}, against it: {clip(t.removeprefix('names it - '), 110)}")
     strong = g["pts"]["evidence"] >= 5 and call.get("tone") == "Positive"
+    if any(sg == "+" and lk == "direct" and _d(d) and (today - _d(d)).days <= 21 for d, sg, t, lk in (md.get("pol") or [])):
+        strong = True  # a decision naming it, in its favour, just taken: don't stand in front of that
     return {"veto": strong, "notes": notes, "coming": g["coming"][:3], "build": g["build"][:2] if strong else [],
             "backing": g["grade"]}

@@ -173,3 +173,21 @@ def similar(p: dict, q: dict) -> bool:
     """The same decision reported twice ("US tariff 25%" / "US tariff 25% or 17%")."""
     a, b = _words(p.get("what", "")), _words(q.get("what", ""))
     return bool(a and b) and len(a & b) / len(a | b) >= 0.4 and (p.get("body") or "")[:4].lower() == (q.get("body") or "")[:4].lower()
+
+
+def direction(p: dict, sector_words: set, why: list) -> str:
+    """'+' / '-' / '' for this company, from the decision's "Fertilisers +, Agri inputs -" list: the part that matches
+    its sector or the words linking it, else the decision's single direction if it has one."""
+    parts = []
+    for seg in re.split(r"[,;]", p.get("sectors") or ""):
+        m = re.search(r"([+-])\s*$", seg.strip())
+        if m:
+            parts.append((_words(seg) | set(re.findall(r"[a-z]{4,}", seg.lower())), m.group(1)))
+    if not parts:
+        return ""
+    keys = set(sector_words) | set(why or [])
+    hit = [s for ws, s in parts if ws & keys]
+    if hit and len(set(hit)) == 1:
+        return hit[0]
+    signs = {s for _, s in parts}
+    return signs.pop() if len(signs) == 1 else ""

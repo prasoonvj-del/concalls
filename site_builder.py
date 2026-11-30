@@ -150,6 +150,10 @@ def why_file(tl, stories):
     except Exception:
         pass
     pend = [p for p in T.get("policy", []) or [] if p.get("status") == "pending"]
+    # decisions already taken in the last 3 weeks (a duty cut, a scheme, a PLI notification): the news is out, but
+    # often not yet in the price of the smaller companies it reaches
+    dec_cut = (today - dt.timedelta(days=21)).isoformat()
+    decided = [p for p in T.get("policy", []) or [] if p.get("status") == "decided" and p.get("date", "") >= dec_cut]
     shifts_by, texts = {}, {}
     try:
         import direction
@@ -221,8 +225,20 @@ def why_file(tl, stories):
             if L and not any(PL.similar(p, q) for q, _ in got):
                 got.append((p, L))
         for p, L in sorted(got, key=lambda x: -x[1]["score"])[:2]:
-            out_.append(["", "decision", PL.label(p, L), L["kind"]])
+            out_.append(["", "decision", PL.label(p, L), L["kind"], PL.direction(p, words, L["why"])])
         return sorted(out_, key=lambda x: x[0] or "9999")
+
+    def decided_of(code, name, sector, industry):
+        """Decisions taken in the last 3 weeks that concern it (same reasons as above), with which way they cut:
+        [date, '+' / '-' / '', text, link kind]."""
+        words = {w for w in re.findall(r"[a-z]{4,}", (sector + " " + industry).lower())} - GENERIC
+        got = []
+        for p in decided:
+            L = linker.link(code, name, words, p) if linker else None
+            if L and not any(PL.similar(p, q) for q, _ in got):
+                got.append((p, L))
+        got.sort(key=lambda x: (-x[1]["score"], x[0].get("date", "")))
+        return [[p.get("date", ""), PL.direction(p, words, L["why"]), PL.label(p, L), L["kind"]] for p, L in got[:3]]
 
     def shifts_of(sector, industry, mine):
         """Its own industry's shifts, and any other industry's shift its own concall / news clearly talks about
@@ -310,6 +326,9 @@ def why_file(tl, stories):
             row["early"] = {"s": x["s"], "k": x["k"], "since": x["since"], "move": x.get("move")}
         if c:  # covered by Market Desk: what's coming, and its industry's direction
             mine = texts.get(code, "")
+            pol = decided_of(code, row["n"], row["s"], row["i"])
+            if pol:
+                row["pol"] = pol
             ah = ahead_of(code, row["n"], row["s"], row["i"], mine)
             if ah:
                 row["ahead"] = ah
