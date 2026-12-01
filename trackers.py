@@ -406,7 +406,8 @@ def clean_events(data, cache, today):
         return
     rows = "\n".join(f"{i} | {e['when']} | {e.get('date', '')} | {e.get('kind') or '-'} | {e['what']} | {e.get('impact') or '-'}"
                      for i, e in enumerate(cand))
-    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("ai", "gemini-flash-latest")], wait=120)  # fast models only
+    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("mistral", "mistral-medium-latest"),  # small jobs: Mistral's
+                          ("ai", "gemini-flash-latest"), ("nvidia", "minimaxai/minimax-m3.1-flash")], wait=150)  # big monthly allowance  # fast models only
     try:
         text, _ = pool.ask(EVENTS_PROMPT.format(today=today, rows=rows), label=f"cleaning {len(cand)} week-ahead items")
     except C.AIError as e:
@@ -493,7 +494,8 @@ def clean_policy(data, cache):
         data["policy_clean"] = old["out"]
         return
     lines = "\n".join(f"{i} | {r['status']} | {r['date']} | {r['body']} | {r.get('what', '')}" for i, r in enumerate(rows))
-    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("ai", "gemini-flash-latest")], wait=120)
+    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("mistral", "mistral-medium-latest"),  # small jobs: Mistral's
+                          ("ai", "gemini-flash-latest"), ("nvidia", "minimaxai/minimax-m3.1-flash")], wait=150)  # big monthly allowance
     try:
         text, _ = pool.ask(POLICY_PROMPT.format(rows=lines), label=f"cleaning {len(rows)} decisions")
     except C.AIError as e:
