@@ -81,7 +81,9 @@ under it. Name the bank / insurer / app and the actual numbers (fee, rate, rewar
 (for a retired senior citizen who wants regular interest: company FDs (Bajaj Finance, Shriram Finance, Mahindra
 Finance ...), NCD / bond public issues (Muthoot, IIFL ...) and bond platform offers, RBI Floating Rate Savings
 Bonds, treasury bills and G-secs via RBI Retail Direct, SCSS. For each: issuer, rate / yield, tenure, payout,
-credit rating, issue dates, and the catch - unsecured, low rating, early exit. Senior-citizen extra rate if given.)
+credit rating, issue dates, and the catch - unsecured, low rating, early exit. Senior-citizen extra rate if given.
+Only issues that are open or coming - not allotments of closed issues or private placements to institutions; tax
+rules go under Rule changes.)
 ### Insurance
 (new plans and rule changes worth knowing)
 ### Investing avenues
