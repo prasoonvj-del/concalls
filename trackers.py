@@ -327,6 +327,10 @@ def update(stories, pool, cache, now_utc):
         clean_events(data, cache, today)
     except Exception as e:
         say(f"  week-ahead clean-up skipped: {str(e)[:150]}")
+    try:
+        clean_policy(data, cache)
+    except Exception as e:
+        say(f"  decisions clean-up skipped: {str(e)[:150]}")
     data["updated"] = now_utc.astimezone(IST).isoformat(timespec="minutes")
     C.DATA.mkdir(parents=True, exist_ok=True)
     TRACK_FILE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
@@ -427,6 +431,93 @@ def clean_events(data, cache, today):
     data["events_clean"] = sorted(out, key=lambda e: e["when"])
     cache["events_clean"] = {"k": key, "today": today, "out": data["events_clean"]}
     say(f"  week ahead: {len(raw)} news items -> {len(cand)} after the rule pass -> {len(out)} events")
+
+
+POLICY_PROMPT = """Below are government and regulator decisions (decided) and decisions still awaited (pending), picked
+automatically out of Indian news for an investor. The same decision is often reported many times in different words.
+Make a clean list:
+- MERGE every report of the same decision into one line, even when worded differently (e.g. "RBI eases daily CRR to
+  90%", "RBI restores 90% daily CRR requirement" and "Daily CRR requirement eased" are ONE decision). Also merge a
+  regulator's package of related changes announced together (e.g. TRAI's interconnection charge changes).
+- DROP: items that are not a decision or a formal proposal by a government body or regulator (company news, market
+  views, a lobby group's wish-list - unless the regulator is actively considering it), routine or local items, and
+  anything with no plausible effect on listed Indian companies.
+- what: max 14 words, plain, with the key number. sectors: the Indian sectors it affects, max 4.
+Answer one line per kept decision, nothing else:
+status (decided/pending) | body (RBI, SEBI, TRAI, Cabinet, ...) | what | sectors | ids of the merged items
+
+ITEMS (id | status | reported on | body | what):
+{rows}
+"""
+
+_BODY = [(r"(?i)reserve bank|^rbi", "RBI"), (r"(?i)securities and exchange|^sebi", "SEBI"), (r"(?i)^trai|telecom regulatory", "TRAI"),
+         (r"(?i)cabinet|ccea", "Cabinet"), (r"(?i)gst council", "GST Council")]
+
+
+def _pol_body(b):
+    return next((v for rx, v in _BODY if re.search(rx, b or "")), (b or "Govt").strip())
+
+
+def _pre_clean_policy(rows):
+    """No AI: one line per decision - same body and status, and the same key words or numbers (newest report kept)."""
+    stop = {"the", "and", "for", "with", "from", "amid", "into", "over", "under", "india", "indian", "banks", "rules",
+            "norm", "norms", "requirement", "requirements", "daily", "eases", "eased", "cuts", "relaxes", "restores"}
+    tok = lambda t: {w for w in re.findall(r"[a-z]{3,}|\d+(?:\.\d+)?", t.lower()) if w not in stop}  # noqa: E731
+    out = []
+    for r in sorted(rows, key=lambda r: r["date"], reverse=True):
+        body = _pol_body(r.get("body"))
+        t = tok(f"{r.get('what', '')} {r.get('title', '')}")
+        same = next((o for o in out if o["body"] == body and o["status"] == r["status"]
+                     and len(o["_t"] & t) >= max(3, 0.4 * min(len(o["_t"]), len(t)))), None)
+        if same:
+            same["n"] += 1
+            same["cos"] = sorted(set(same.get("cos") or []) | set(r.get("cos") or []))[:8]
+            same["_t"] |= t
+            same["ids"].append(r["uid"])
+            continue
+        out.append(dict(r, body=body, n=1, _t=t, ids=[r["uid"]]))
+    return out
+
+
+def clean_policy(data, cache):
+    """Decisions and awaited decisions, one line each: a rule pass always runs, then one AI pass per change merges
+    reports worded differently and drops what isn't a decision (fast models only)."""
+    rows = _pre_clean_policy(data.get("policy", []))
+    keep = ("date", "status", "body", "what", "sectors", "cos", "link", "when_txt", "n")
+    data["policy_clean"] = [{k: r.get(k) for k in keep} for r in rows]
+    if not rows:
+        return
+    key = hashlib.md5("|".join(sorted(u for r in rows for u in r["ids"])).encode()).hexdigest()[:12]
+    old = cache.get("policy_clean") or {}
+    if old.get("k") == key:
+        data["policy_clean"] = old["out"]
+        return
+    lines = "\n".join(f"{i} | {r['status']} | {r['date']} | {r['body']} | {r.get('what', '')}" for i, r in enumerate(rows))
+    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("ai", "gemini-flash-latest")], wait=120)
+    try:
+        text, _ = pool.ask(POLICY_PROMPT.format(rows=lines), label=f"cleaning {len(rows)} decisions")
+    except C.AIError as e:
+        say(f"  decisions: {len(data.get('policy', []))} news items -> {len(rows)} after the rule pass (AI clean-up waits: {str(e)[:60]})")
+        return
+    out = []
+    for ln in text.splitlines():
+        p = [x.strip().strip("*") for x in ln.strip().strip("|").split("|")]
+        if len(p) < 5 or p[0].lower() not in ("decided", "pending"):
+            continue
+        src = [rows[int(i)] for i in re.findall(r"\d+", p[4]) if int(i) < len(rows)]
+        if not src:
+            continue
+        new = max(src, key=lambda r: r["date"])
+        out.append({"date": new["date"], "status": p[0].lower(), "body": _pol_body(p[1]), "what": p[2][:140],
+                    "sectors": p[3][:80], "cos": sorted({c for r in src for c in (r.get("cos") or [])})[:8],
+                    "link": new.get("link", ""), "when_txt": next((r.get("when_txt") for r in src if r.get("when_txt")), ""),
+                    "n": sum(r["n"] for r in src)})
+    if not out:
+        say(f"  decisions: AI clean-up came back empty - using the rule pass ({len(rows)} items)")
+        return
+    data["policy_clean"] = sorted(out, key=lambda r: r["date"], reverse=True)
+    cache["policy_clean"] = {"k": key, "out": data["policy_clean"]}
+    say(f"  decisions: {len(data.get('policy', []))} news items -> {len(rows)} after the rule pass -> {len(out)} decisions")
 
 
 # ============================================================================ screening: noise out, sizes checked

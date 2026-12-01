@@ -2007,7 +2007,7 @@
     const wkd = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
     const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const nextDayL = (n) => { const d = new Date(today + "T00:00"); for (let i = 0; i < 8; i++) { if (d.getDay() === n) return iso(d); d.setDate(d.getDate() + 1); } return ""; };
-    (T.policy || []).forEach((r) => {
+    (T.policy_clean || T.policy || []).forEach((r) => {  // cleaned: one line per decision
       const body = /ministry name|^-?$/i.test(r.body || "") ? "Govt" : r.body;
       const e = { pol: 1, kind: "india-policy", status: r.status, body, what: r.what, sectors: r.sectors, cos: r.cos || [], link: r.link, when_txt: r.when_txt };
       if (r.status === "decided") { e.when = r.date >= today ? today : "_recent"; items.push(e); return; }
