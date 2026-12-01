@@ -84,6 +84,18 @@ Google: Metals | anti-dumping duty India China steel OR aluminium OR chemicals
 Google: Global | China industrial output OR "factory activity" OR Caixin PMI
 Google: Global | OPEC output OR "IEA oil market report" OR "oil demand forecast"
 Google: Global | China stimulus property steel demand OR infrastructure
+# Personal Finance page: cards, rewards, deposits, insurance, apps, investment avenues
+Google: Personal Finance | credit card launch OR "new credit card" India bank
+Google: Personal Finance | credit card reward points OR devaluation OR "transfer partner" OR "air miles" India
+Google: Personal Finance | site:technofino.in OR site:cardinsider.com OR site:cardexpert.in credit card
+Google: Personal Finance | fixed deposit rates hike OR "FD rates" OR "special FD" bank India
+Google: Personal Finance | "small savings" OR PPF OR "Sukanya Samriddhi" OR SCSS interest rate
+Google: Personal Finance | savings account interest rate OR "high interest savings" India
+Google: Personal Finance | "new insurance plan" OR "launches health insurance" OR "term plan" India
+Google: Personal Finance | "new fund offer" OR NFO mutual fund launch India
+Google: Personal Finance | "personal finance" app OR "money management app" OR "expense tracker" India
+Google: Personal Finance | income tax OR EPFO OR NPS rule change individuals India
+Google: Personal Finance | travel offer OR "flight sale" OR "lounge access" credit card India
 Tab: Tech | "launched in India" smartphone OR earbuds OR speaker OR smartwatch price
 Tab: Tech | "price in India" launch phone OR TWS OR soundbar OR laptop
 Tab: Tech | smartphone review India OR "vs" comparison camera battery

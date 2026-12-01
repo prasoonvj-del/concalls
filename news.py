@@ -60,6 +60,37 @@ with nothing worth saying.
 STORIES:
 """
 
+PF_PROMPT = """You are writing the "Personal Finance" page of a money brief for an Indian chartered accountant who
+manages his family's money. Below are {n} stories from the last {hours} hours, each with an id in brackets.
+He wants what he can USE: new credit cards and card offers, reward-point and air-mile changes (devaluations,
+transfer partners, sweet spots), travel and festive deals, better savings / fixed deposit rates, small savings
+schemes, new insurance products, useful money apps, new and attractive investment avenues, and rule changes
+(tax, EPF, KYC, card or UPI rules) that touch his money.
+
+Write in Markdown, using ONLY these stories - don't invent products, rates or numbers. After each point put the ids
+it comes from, like [12]. Merge stories about the same product. Skip market commentary, survey statistics,
+"how to" explainers with no news, and anything about a company's own business. Skip any heading with nothing
+under it. Name the bank / insurer / app and the actual numbers (fee, rate, reward rate, cover, deadline).
+
+**In one line:** <the single most useful thing in this list for him>
+### Cards, rewards & travel
+(launches, offer and fee changes, point devaluations, transfer partners, travel and lounge rule changes)
+### Savings & deposits
+(FD / savings rates, small savings schemes, special deposit schemes - with the rate and tenure)
+### Insurance
+(new plans and rule changes worth knowing)
+### Investing avenues
+(new fund offers, bonds, REITs/InvITs, gold, NPS and other new or attractive options, with the catch if any)
+### Apps & tools
+(apps and tools for budgeting, tracking, investing or payments)
+### Rule changes & deadlines
+(tax, EPF, KYC, card, UPI or bank rules - what changes, from when, what to do)
+
+STORIES:
+"""
+
+PF_V = "pf-v1"
+
 BIG_PROMPT = """You are a senior Indian equity strategist. Below are today's section briefs ({date}), built from {n}
 news stories across Indian and global financial media over the last {hours} hours.
 
@@ -408,6 +439,11 @@ For every story reply with ONE line, exactly:  <id>|<category>|<companies>|<impo
   "Hindalco+, Nalco+; aluminium users-" or "steelmakers- (cheap Chinese imports)". "-" if the story is about India
   or there is no clear, direct effect on Indian stocks - most general world news has none.
 Use "Not market-relevant" for gadget reviews, sports, lifestyle and anything an equity investor wouldn't care about.
+"Personal Finance" is money news for an individual in India: new credit cards and card offers, reward points and
+airline / hotel loyalty changes, travel deals, savings account and fixed deposit rates, small savings schemes (PPF,
+SCSS, Sukanya), new insurance plans, money and UPI apps, new fund offers and retail investment avenues (bonds, REITs,
+gold, NPS), loan and EMI rates, income tax and EPF rules for individuals, discounts and festive offers. NOT survey
+statistics, industry data or company results (those go to the company's industry).
 A story about one company (results, dividend, buyback, split, order, plant, management change) goes in THAT
 company's own industry - e.g. a chemicals maker's dividend is Chemicals. "Capital Markets & Wealth" is only for
 brokers, AMCs, wealth managers, exchanges, depositories, registrars, rating agencies and SEBI market rules -
@@ -806,12 +842,15 @@ def build(conf=None, log_failed=True):
         new = len(set(keys) - set(prev["keys"])) if prev else len(keys)
         if prev and not usable_brief(prev.get("text")):
             prev = None  # an earlier poor answer (no takeaway / too thin) is never kept
+        if prev and c == "Personal Finance" and prev.get("v") != PF_V:
+            prev = None  # written the old (equity-analyst) way: rewrite as the consumer money page
         if prev and new < max(2, 0.2 * len(keys)):
             sections[c] = prev["text"]  # little has changed - keep the earlier write-up
             say(f"[{i}/{len(todo)}] {c}: {new} new stor{'y' if new == 1 else 'ies'} - keeping the earlier write-up")
             continue
         say(f"[{i}/{len(todo)}] {c} ({len(by_cat[c])} stories, {new} new)")
-        head = SECTION_PROMPT.format(cat=c, n=len(by_cat[c][:250]), hours=conf["hours"])
+        head = (PF_PROMPT if c == "Personal Finance" else SECTION_PROMPT).format(cat=c, n=len(by_cat[c][:250]),
+                                                                                  hours=conf["hours"])
         lines_c = [story_line(s) for s in by_cat[c][:250]]
         text, why = "", ""
         try:
@@ -829,7 +868,7 @@ def build(conf=None, log_failed=True):
         if usable_brief(text):
             sections[c] = text
             ci = cited_ids(text)
-            cache["sections"][c] = {"keys": keys, "text": text,
+            cache["sections"][c] = {"keys": keys, "text": text, "v": PF_V if c == "Personal Finance" else "",
                                     "stories": [brief_story(x) for x in by_cat[c] if x["id"] in ci]}
             save_cache(cache, now_utc)
         elif prev:  # never leave a sector blank: show the last good write-up until a writer is free
