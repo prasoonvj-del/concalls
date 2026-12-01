@@ -82,14 +82,17 @@ under it. Name the bank / insurer / app and the actual numbers (fee, rate, rewar
 ### Investing avenues
 (new fund offers, bonds, REITs/InvITs, gold, NPS and other new or attractive options, with the catch if any)
 ### Apps & tools
-(apps and tools for budgeting, tracking, investing or payments)
+(new or updated apps an individual can use for budgeting, tracking, investing, payments or travel - not tools for
+businesses, distributors or lenders, and not company usage numbers)
 ### Rule changes & deadlines
-(tax, EPF, KYC, card, UPI or bank rules - what changes, from when, what to do)
+(changes to an individual's own money: income tax, TDS on his payments, EPF, NPS, KYC, card, UPI, loan or bank
+charges - what changes, from when, what to do. Not GST or company filings, not RBI rules for banks or companies,
+not payment volume statistics. At most 8 bullets, the most useful first.)
 
 STORIES:
 """
 
-PF_V = "pf-v1"
+PF_V = "pf-v2"
 
 BIG_PROMPT = """You are a senior Indian equity strategist. Below are today's section briefs ({date}), built from {n}
 news stories across Indian and global financial media over the last {hours} hours.
