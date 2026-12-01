@@ -37,9 +37,10 @@ A free, automatic research site: https://prasoonvj-del.github.io/concalls/
 Keys are GitHub secrets: GEMINI, GROQ, NVIDIA, OPENROUTER, MISTRAL, TAVILY (`*_API_KEY`). SambaNova now wants a card.
 
 ## Rules that matter
-1. **Time.** A step that can be slow must have a deadline and stop cleanly. Background jobs (business mix, value
-   chains) only run before 3 pm IST (`C.heavy_ok()`) and only on fast models - a slow fallback once pushed an update
-   past 75 minutes (30 Nov 2026).
+1. **Time.** A step that can be slow must have a deadline and stop cleanly. Background jobs run right after their
+   AI's free allowance resets (`C.heavy_ok()`: Groq/Qwen resets 5:30 am IST, Gemini 1:30 pm IST) and only on fast
+   models - a slow fallback once pushed an update past 75 minutes (30 Nov 2026). The 5:10 am update waits for the
+   5:30 reset. Never build regex patterns inside loops over companies (the site build once took 10 minutes).
 2. **Never blank.** If an AI fails, keep the last good write-up and say so in the log; never publish an empty section.
 3. **Noise.** Anything the AI pulls out of news is checked before it's shown: rules first (cheap, always run), then
    one AI review, and what is dropped stays dropped (`cache["screened_out"]`). Pivots: size vs the company's revenue.
