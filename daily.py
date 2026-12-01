@@ -566,8 +566,22 @@ def report_ai():
             say(f"{label}: not set up ({e})")
 
 
+def _wait_for_fresh_allowance():
+    """Groq's free daily allowance resets at 5:30 am IST (midnight UTC). The first update is called at 5:10, when
+    yesterday's allowance is usually used up - so it waits until 5:32 before any AI work (public-repo minutes are
+    free). The 75-minute clock starts after the wait."""
+    global RUN_START
+    ist = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)
+    if ist.hour == 5 and ist.minute < 32:
+        wait = (32 - ist.minute) * 60 - ist.second
+        say(f"Waiting {wait // 60} minutes for the free AI allowances to reset (5:30 am IST) ...")
+        _t.sleep(max(0, wait))
+        RUN_START = _t.time()
+
+
 def main():
     import sys
+    _wait_for_fresh_allowance()
     conf = settings()
     report_ai()
     if "--news-only" in sys.argv:
@@ -628,14 +642,14 @@ def main():
             say(f"\n!! Deck summaries failed:\n{traceback.format_exc()}")
         try:  # how each company's revenue splits, and per industry why margins differ (Lite, ~2 s each)
             import segments
-            if _t.time() < RUN_START + 50 * 60 and C.heavy_ok():
+            if _t.time() < RUN_START + 50 * 60 and C.heavy_ok("gemini"):
                 segments.step(C.load_lib(), C.Pool(bulk=True), limit=60 if conf["concalls"] else 25,
                               deadline=RUN_START + 56 * 60)
         except Exception:
             say(f"\n!! Business mix failed:\n{traceback.format_exc()}")
         try:  # which themes each company supplies, and at which layer (Qwen first, ~2 s per 6 companies)
             import valuechain
-            if _t.time() < RUN_START + 52 * 60 and C.heavy_ok():
+            if _t.time() < RUN_START + 52 * 60 and C.heavy_ok("groq"):
                 valuechain.step(C.load_lib(), limit=120 if conf["concalls"] else 60, deadline=RUN_START + 50 * 60)
         except Exception:
             say(f"\n!! Value chains failed:\n{traceback.format_exc()}")
@@ -646,6 +660,8 @@ def main():
             import season
             backstory.step(("build-full" if conf["concalls"] else "build-news") if season.build()
                            else ("full" if conf["concalls"] else "news"), hard_stop=RUN_START + 55 * 60)  # the step itself stops at 75
+        except RuntimeError as e:  # out of time: carried over to the next update, not a failure
+            say(f"  'story so far' skipped: {e}")
         except Exception:
             say(f"\n!! 'Story so far' failed:\n{traceback.format_exc()}")
         if not conf["concalls"]:

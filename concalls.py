@@ -233,10 +233,13 @@ def say(msg=""):
         HEALTH["kept"] += 1
 
 
-def heavy_ok():
-    """Bulk background reading (business mix, value chains) runs before 3 pm IST only, so the evening news
-    updates always have free AI allowance left."""
-    return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).hour < 15
+def heavy_ok(kind="groq"):
+    """Bulk background reading runs right after its AI's free daily allowance resets, and stops early enough that
+    the evening news updates keep some: Groq (Qwen) resets 5:30 am IST -> 5:30 am-3 pm; Gemini resets 1:30 pm IST
+    (midnight US Pacific) -> 1:30-7 pm."""
+    t = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)
+    m = t.hour * 60 + t.minute
+    return 330 <= m < 900 if kind == "groq" else 810 <= m < 1140
 
 
 def load_lib():

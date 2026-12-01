@@ -82,7 +82,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 125
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -109,7 +109,7 @@ jobs:
           sudo apt-get install -y -qq tesseract-ocr poppler-utils >/dev/null 2>&1 || echo "OCR tools not installed - scanned transcripts will wait"
 
       - name: Build news brief, concall summaries and website
-        timeout-minutes: 75
+        timeout-minutes: 98  # 75 of work + up to 22 waiting for the 5:30 am allowance reset (daily.py)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
