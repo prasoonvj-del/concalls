@@ -15,6 +15,7 @@ print(f"\n{len(feeds)} searches, {len(arts)} articles, {len(stories)} stories")
 for i, s in enumerate(stories):
     s["id"] = i
 head = N.PF_PROMPT.format(n=len(stories), hours=48)
-text, _ = N.ask_fitted(C.Pool(quality=True), head, [N.story_line(s) for s in stories[:200]], label="Personal Finance")
+text = N.ask_fitted(C.Pool(quality=True), head, [N.story_line(s) for s in stories[:200]], label="Personal Finance")
+text = text[0] if isinstance(text, tuple) else text
 print(text)
 Path("scout.json").write_text(text, encoding="utf-8")
