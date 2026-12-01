@@ -459,22 +459,51 @@ def _pol_body(b):
     return next((v for rx, v in _BODY if re.search(rx, b or "")), (b or "Govt").strip())
 
 
+_SYN = [(r"cash reserve (ratio|floor|requirement)?|\bcrr\b", " crr "), (r"statutory liquidity (ratio)?|\bslr\b", " slr "),
+        (r"interconnect(ion)? usage charges?|\biuc\b|long[- ]distance charges?|interconnection (charges?|rules?|regulations?)|termination charges?", " iuc "),
+        (r"goods and services tax|\bgst\b", " gst "), (r"repo rate|policy rate|interest rate decision", " repo "),
+        (r"pre-?ipo|unlisted (companies|shares)", " preipo "), (r"(fd|deposit) ratings?", " fdrating ")]
+_KEY = {"crr", "slr", "iuc", "repo", "preipo", "fdrating"}
+POL_SKIP_BODY = re.compile(r"(?i)high court|cestat|tribunal|nclt|nclat|itat|\bus govt|united states|japan|china|uk govt|"
+                           r"\bus\b|european|consumer (forum|commission)|\bpolice\b")
+POL_STATE = re.compile(r"(?i)\b(andhra|arunachal|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal|jharkhand|karnataka|"
+                       r"kerala|madhya|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil|"
+                       r"telangana|tripura|uttar|uttarakhand|west bengal|delhi|jaipur|mumbai|bengaluru|rera)\b")
+POL_SPEC = re.compile(r"(?i)\b(likely|may|might|could|plans? to|looks? to|weigh|focus on|nudge|talks|seek|seeks|considering|"
+                      r"mulls?|expected to|eyes)\b")
+POL_STAT = re.compile(r"(?i)\b(grew|grows|rose|fell|declined|data shows|survey|report says)\b")
+
+
 def _pre_clean_policy(rows):
-    """No AI: one line per decision - same body and status, and the same key words or numbers (newest report kept)."""
+    """No AI: drop what isn't a national decision that can move listed companies (courts and tribunals, foreign
+    governments, state items naming no listed company, speculation, statistics); then one line per decision - same
+    body and status, and the same key subject (CRR, IUC ...) or the same key words (newest report kept)."""
     stop = {"the", "and", "for", "with", "from", "amid", "into", "over", "under", "india", "indian", "banks", "rules",
-            "norm", "norms", "requirement", "requirements", "daily", "eases", "eased", "cuts", "relaxes", "restores"}
-    tok = lambda t: {w for w in re.findall(r"[a-z]{3,}|\d+(?:\.\d+)?", t.lower()) if w not in stop}  # noqa: E731
+            "norm", "norms", "requirement", "requirements", "daily", "eases", "eased", "cuts", "relaxes", "restores",
+            "back", "new", "issue", "issues"}
+
+    def tok(t):
+        t = t.lower()
+        for rx, v in _SYN:
+            t = re.sub(rx, v, t)
+        return {w for w in re.findall(r"[a-z]{3,}|\d+(?:\.\d+)?", t) if w not in stop}
     out = []
     for r in sorted(rows, key=lambda r: r["date"], reverse=True):
         body = _pol_body(r.get("body"))
-        t = tok(f"{r.get('what', '')} {r.get('title', '')}")
+        what = r.get("what") or ""
+        if POL_SKIP_BODY.search(body) or (body.lower().startswith("supreme") and not r.get("cos")):
+            continue
+        if POL_STATE.search(body) and not r.get("cos"):
+            continue
+        if POL_STAT.search(what) or (r["status"] == "pending" and POL_SPEC.search(what) and not r.get("when_txt")):
+            continue
+        t = tok(f"{what} {r.get('title', '')}")
         same = next((o for o in out if o["body"] == body and o["status"] == r["status"]
-                     and len(o["_t"] & t) >= max(3, 0.4 * min(len(o["_t"]), len(t)))), None)
+                     and (o["_t"] & t & _KEY or len(o["_t"] & t) >= max(3, 0.4 * min(len(o["_t"]), len(t))))), None)
         if same:
             same["n"] += 1
             same["cos"] = sorted(set(same.get("cos") or []) | set(r.get("cos") or []))[:8]
-            same["_t"] |= t
-            same["ids"].append(r["uid"])
+            same["ids"].append(r["uid"])  # (its words are not added: that snowballed into merging unrelated decisions)
             continue
         out.append(dict(r, body=body, n=1, _t=t, ids=[r["uid"]]))
     return out
@@ -493,14 +522,22 @@ def clean_policy(data, cache):
     if old.get("k") == key:
         data["policy_clean"] = old["out"]
         return
-    lines = "\n".join(f"{i} | {r['status']} | {r['date']} | {r['body']} | {r.get('what', '')}" for i, r in enumerate(rows))
     pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("mistral", "mistral-medium-latest"),  # small jobs: Mistral's
                           ("ai", "gemini-flash-latest"), ("nvidia", "minimaxai/minimax-m3.1-flash")], wait=150)  # big monthly allowance
-    try:
-        text, _ = pool.ask(POLICY_PROMPT.format(rows=lines), label=f"cleaning {len(rows)} decisions")
-    except C.AIError as e:
-        say(f"  decisions: {len(data.get('policy', []))} news items -> {len(rows)} after the rule pass (AI clean-up waits: {str(e)[:60]})")
-        return
+    # one small request per group of bodies (big regulators alone, the rest together), so a slow model still answers
+    groups = {}
+    for i, r in enumerate(rows):
+        groups.setdefault(r["body"] if r["body"] in ("RBI", "SEBI", "TRAI", "Cabinet") else "other", []).append(i)
+    text = ""
+    for g, ids in groups.items():
+        lines = "\n".join(f"{i} | {rows[i]['status']} | {rows[i]['date']} | {rows[i]['body']} | {rows[i].get('what', '')}" for i in ids)
+        try:
+            t, _ = pool.ask(POLICY_PROMPT.format(rows=lines), label=f"cleaning {len(ids)} decisions ({g})")
+            text += "\n" + t
+        except C.AIError as e:
+            say(f"  decisions: AI clean-up waits ({g}): {str(e)[:60]} - rule pass kept for these")
+            text += "\n" + "\n".join(f"{rows[i]['status']} | {rows[i]['body']} | {rows[i].get('what', '')} | "
+                                      f"{rows[i].get('sectors') or ''} | {i}" for i in ids)
     out = []
     for ln in text.splitlines():
         p = [x.strip().strip("*") for x in ln.strip().strip("|").split("|")]
