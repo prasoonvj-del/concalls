@@ -62,7 +62,7 @@ STORIES:
 
 PF_PROMPT = """You are writing the "Personal Finance" page of a money brief for an Indian chartered accountant who
 manages his family's money. Below are {n} stories from the last {hours} hours, each with an id in brackets.
-He wants what he can USE: new credit cards and card offers, reward-point and air-mile changes (devaluations,
+He wants what he can USE: new credit cards and card offers, fixed-income options for his retired senior-citizen father, reward-point and air-mile changes (devaluations,
 transfer partners, sweet spots), travel and festive deals, better savings / fixed deposit rates, small savings
 schemes, new insurance products, useful money apps, new and attractive investment avenues, and rule changes
 (tax, EPF, KYC, card or UPI rules) that touch his money.
@@ -76,7 +76,12 @@ under it. Name the bank / insurer / app and the actual numbers (fee, rate, rewar
 ### Cards, rewards & travel
 (launches, offer and fee changes, point devaluations, transfer partners, travel and lounge rule changes)
 ### Savings & deposits
-(FD / savings rates, small savings schemes, special deposit schemes - with the rate and tenure)
+(bank FD / savings rates, small savings schemes, special deposit schemes - with the rate and tenure)
+### Fixed income for seniors
+(for a retired senior citizen who wants regular interest: company FDs (Bajaj Finance, Shriram Finance, Mahindra
+Finance ...), NCD / bond public issues (Muthoot, IIFL ...) and bond platform offers, RBI Floating Rate Savings
+Bonds, treasury bills and G-secs via RBI Retail Direct, SCSS. For each: issuer, rate / yield, tenure, payout,
+credit rating, issue dates, and the catch - unsecured, low rating, early exit. Senior-citizen extra rate if given.)
 ### Insurance
 (new plans and rule changes worth knowing)
 ### Investing avenues
@@ -92,7 +97,7 @@ not payment volume statistics. At most 8 bullets, the most useful first.)
 STORIES:
 """
 
-PF_V = "pf-v2"
+PF_V = "pf-v3"
 
 BIG_PROMPT = """You are a senior Indian equity strategist. Below are today's section briefs ({date}), built from {n}
 news stories across Indian and global financial media over the last {hours} hours.
@@ -442,7 +447,8 @@ For every story reply with ONE line, exactly:  <id>|<category>|<companies>|<impo
   "Hindalco+, Nalco+; aluminium users-" or "steelmakers- (cheap Chinese imports)". "-" if the story is about India
   or there is no clear, direct effect on Indian stocks - most general world news has none.
 Use "Not market-relevant" for gadget reviews, sports, lifestyle and anything an equity investor wouldn't care about.
-"Personal Finance" is money news for an individual in India: new credit cards and card offers, reward points and
+"Personal Finance" is money news for an individual in India: company FDs, NCD and bond issues for retail
+investors, treasury bills and RBI Retail Direct, new credit cards and card offers, reward points and
 airline / hotel loyalty changes, travel deals, savings account and fixed deposit rates, small savings schemes (PPF,
 SCSS, Sukanya), new insurance plans, money and UPI apps, new fund offers and retail investment avenues (bonds, REITs,
 gold, NPS), loan and EMI rates, income tax and EPF rules for individuals, discounts and festive offers. NOT survey
