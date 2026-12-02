@@ -1048,7 +1048,7 @@ STORIES:
 
 TECH_PROMPT = """You are writing the "Tech" page for an Indian reader who buys gadgets in India, from {n} stories in
 tech media over the last {hours} hours. He wants: gadgets launched or launching IN INDIA (phones, earbuds, speakers,
-wearables, laptops, TVs) with Indian prices; detailed reviews and phone-vs-phone comparisons; and open-source / free
+wearables, laptops, TVs, mini PCs) with Indian prices; detailed reviews and phone-vs-phone comparisons; and open-source / free
 software that replaces paid tools or improves daily productivity. Each story has an id in brackets, its kind, the
 headline, a short description (often missing) and how many outlets covered it.
 
@@ -1065,6 +1065,9 @@ finance news - another page covers that.
 (bullets: the product reviewed or compared - the verdict in one line - who it suits)
 ### Open source & free tools
 (bullets: what the tool does, what paid software it can replace, platform. Skip if none.)
+### Mini PCs
+(he plans to buy a mini PC: every mini PC launch, review, comparison and deal available in India - model, processor,
+RAM / storage, ports, price in Rs, where to buy, and the review verdict. Skip if none.)
 ### Deals & price cuts in India
 (bullets, rupee prices only. Skip if none.)
 ### Also worth knowing
@@ -1073,8 +1076,12 @@ finance news - another page covers that.
 STORIES:
 """
 
-TECH_V = "tech-v2"
+TECH_V = "tech-v3"
+MINIPC = (r"(?i)mini[- ]?pcs?\b|\bnuc\b|beelink|minisforum|geekom|gmktec|acemagic|asus nuc|mac mini|chuwi|trigkey|"
+          r"\bnipogi|blackview mp|lenovo thinkcentre (tiny|neo 50q)|hp (elite|pro) ?mini|dell optiplex micro|"
+          r"raspberry pi \d|orange pi|\bn100\b|\bn150\b|\bn305\b")
 _TK = [
+    ("Mini PC", MINIPC),
     ("Open source", r"open[- ]source|\bfoss\b|linux|self[- ]host|free (alternative|app|software|tool)|alternative to|"
                     r"github|libreoffice|ubuntu|fedora|firefox|obsidian|immich|nextcloud|productivity (app|tool)|"
                     r"replace (?:\w+ ){0,3}(paid|subscription)"),
@@ -1108,7 +1115,7 @@ def tech_score(s):
     gadget = bool(re.search(r"(?i)phone|galaxy|iphone|pixel|oneplus|redmi|realme|poco|vivo|oppo|iqoo|nothing|motorola|"
                             r"\bmoto\b|tecno|infinix|lava|hmd|nokia|earbud|tws|speaker|soundbar|headphone|watch|band|"
                             r"tablet|\bpad\b|laptop|notebook|tv\b|monitor|charger|power ?bank", t))
-    sc = {"Launch": 5, "Review": 5, "Open source": 5, "Deal": 3, "Leak": 1, "News": 1}[k]
+    sc = {"Mini PC": 6, "Launch": 5, "Review": 5, "Open source": 5, "Deal": 3, "Leak": 1, "News": 1}[k]
     sc += 3 if india else 0
     sc += 1 if gadget else 0
     sc -= 3 if usd else 0

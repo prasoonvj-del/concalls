@@ -104,4 +104,8 @@ Google: Personal Finance | travel offer OR "flight sale" OR "lounge access" cred
 Tab: Tech | "launched in India" smartphone OR earbuds OR speaker OR smartwatch price
 Tab: Tech | "price in India" launch phone OR TWS OR soundbar OR laptop
 Tab: Tech | smartphone review India OR "vs" comparison camera battery
+Tab: Tech | "mini PC" India price OR launch OR review
+Tab: Tech | Beelink OR Minisforum OR Geekom OR GMKtec OR Acemagic mini PC
+Tab: Tech | "mini PC" deal OR discount Amazon OR Flipkart India
+Tab: Tech | "Mac mini" OR "ASUS NUC" OR "mini PC" review OR "vs"
 Tab: Tech | "open source" alternative to paid app OR software

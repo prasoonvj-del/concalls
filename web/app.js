@@ -1949,8 +1949,8 @@
         <div class="card"><h2>${t.stories.some((x) => x.kind) ? "Stories <span class='m'>India launches, reviews and open source first</span>" : "Most-covered stories <span class='m'>tap for all sources</span>"}</h2>
           ${t.stories.some((x) => x.kind) ? `<div class="tk-chips" id="tkk"></div>` : ""}<div id="tl"></div></div></div>`;
     if (!t.stories.some((x) => x.kind)) { storyFeed($("#tl"), t.stories, { ph: "Search " + t.name.toLowerCase() + " stories", page: 12 }); return; }
-    const ORDER = ["Launch", "Review", "Open source", "Deal", "Leak", "News"];
-    const LBL = { Launch: "Launches", Review: "Reviews & comparisons", "Open source": "Open source & tools", Deal: "Deals", Leak: "Leaks & rumours", News: "Other news" };
+    const ORDER = ["Mini PC", "Launch", "Review", "Open source", "Deal", "Leak", "News"];
+    const LBL = { "Mini PC": "Mini PCs", Launch: "Launches", Review: "Reviews & comparisons", "Open source": "Open source & tools", Deal: "Deals", Leak: "Leaks & rumours", News: "Other news" };
     const n = {}; t.stories.forEach((x) => { n[x.kind] = (n[x.kind] || 0) + 1; });
     let k = store.get("techkind", "");
     const draw = () => {
