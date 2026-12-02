@@ -1,0 +1,365 @@
+[
+ {
+  "company": "Bansal Roofing Products Ltd",
+  "quarter": "Q2 FY27",
+  "chars": 58763,
+  "gemini": {
+   "words": 1347,
+   "sections": 12,
+   "unverified": 17,
+   "unit_slips": 0,
+   "bad": [
+    "11",
+    "49.69",
+    "34.09",
+    "95.58",
+    "4.23",
+    "2.56",
+    "8.35",
+    "2.62",
+    "1.46",
+    "5.28",
+    "1.21",
+    "44.83"
+   ],
+   "model": "gemini-3.6-flash"
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "words": 1215,
+   "sections": 12,
+   "unverified": 17,
+   "unit_slips": 0,
+   "bad": [
+    "49.69",
+    "4.23",
+    "2.62",
+    "95.58",
+    "8.35",
+    "5.28",
+    "44.83",
+    "1.63",
+    "19.88",
+    "19.46",
+    "93",
+    "94"
+   ],
+   "secs": 112,
+   "ok": true
+  },
+  "nvidia/nemotron-3.5-lightning:free": {
+   "words": 1143,
+   "sections": 11,
+   "unverified": 12,
+   "unit_slips": 0,
+   "bad": [
+    "104",
+    "49.69",
+    "34.09",
+    "4.23",
+    "2.56",
+    "3.57",
+    "2.62",
+    "1.46",
+    "44.83",
+    "42.20",
+    "19.88",
+    "19.46"
+   ],
+   "secs": 170,
+   "ok": true
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b": {
+   "words": 1301,
+   "sections": 12,
+   "unverified": 13,
+   "unit_slips": 0,
+   "bad": [
+    "49.69",
+    "4.23",
+    "2.62",
+    "95.58",
+    "8.35",
+    "5.28",
+    "44.83",
+    "1.63",
+    "19.88",
+    "19.46",
+    "1.21",
+    "42.20"
+   ],
+   "secs": 152,
+   "ok": true
+  },
+  "moonshotai/kimi-k3.1-pro": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (503)). Try again in a while, or switch to Groq (see README).",
+   "secs": 0
+  },
+  "z-ai/glm-5.3-flash": {
+   "words": 1693,
+   "sections": 12,
+   "unverified": 14,
+   "unit_slips": 0,
+   "bad": [
+    "1.21",
+    "49.69",
+    "4.23",
+    "3.57",
+    "2.62",
+    "8.35",
+    "5.28",
+    "44.83",
+    "42.20",
+    "5.8",
+    "1.63",
+    "19.88"
+   ],
+   "secs": 154,
+   "ok": true
+  },
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
+   "ok": false,
+   "err": "FAILED: The AI returned an empty answer (possibly a safety block).",
+   "secs": 160
+  },
+  "mistralai/mistral-large-4-1t-a52b": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (no reply in 340s). Try again in a while, or switch to Groq (see README).",
+   "secs": 340
+  }
+ },
+ {
+  "company": "Apeejay Surrendra Park Hotels Ltd",
+  "quarter": "Q2 FY27",
+  "chars": 33302,
+  "gemini": {
+   "words": 1260,
+   "sections": 12,
+   "unverified": 2,
+   "unit_slips": 0,
+   "bad": [
+    "36",
+    "95"
+   ],
+   "model": "gemini-3.6-flash"
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "words": 1692,
+   "sections": 12,
+   "unverified": 3,
+   "unit_slips": 0,
+   "bad": [
+    "36",
+    "18",
+    "6.25"
+   ],
+   "secs": 194,
+   "ok": true
+  },
+  "nvidia/nemotron-3.5-lightning:free": {
+   "words": 2469,
+   "sections": 11,
+   "unverified": 1,
+   "unit_slips": 0,
+   "bad": [
+    "36"
+   ],
+   "secs": 234,
+   "ok": true
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b": {
+   "words": 1760,
+   "sections": 12,
+   "unverified": 2,
+   "unit_slips": 0,
+   "bad": [
+    "36",
+    "6.25"
+   ],
+   "secs": 248,
+   "ok": true
+  },
+  "moonshotai/kimi-k3.1-pro": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (503)). Try again in a while, or switch to Groq (see README).",
+   "secs": 22
+  },
+  "z-ai/glm-5.3-flash": {
+   "ok": false,
+   "err": "FAILED: The AI returned an empty answer (possibly a safety block).",
+   "secs": 120
+  },
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
+   "words": 1263,
+   "sections": 11,
+   "unverified": 1,
+   "unit_slips": 0,
+   "bad": [
+    "6.25"
+   ],
+   "secs": 138,
+   "ok": true
+  },
+  "mistralai/mistral-large-4-1t-a52b": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (no reply in 340s). Try again in a while, or switch to Groq (see README).",
+   "secs": 340
+  }
+ },
+ {
+  "company": "Stallion India Fluorochemicals Ltd",
+  "quarter": "Q2 FY27",
+  "chars": 47099,
+  "gemini": {
+   "words": 1345,
+   "sections": 12,
+   "unverified": 4,
+   "unit_slips": 0,
+   "bad": [
+    "28.9",
+    "0.4",
+    "4.8",
+    "29"
+   ],
+   "model": "nvidia/nemotron-3-ultra-550b-a55b"
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "words": 1330,
+   "sections": 11,
+   "unverified": 3,
+   "unit_slips": 0,
+   "bad": [
+    "29",
+    "4.5",
+    "70,000"
+   ],
+   "secs": 82,
+   "ok": true
+  },
+  "nvidia/nemotron-3.5-lightning:free": {
+   "words": 1657,
+   "sections": 11,
+   "unverified": 1,
+   "unit_slips": 0,
+   "bad": [
+    "70,000"
+   ],
+   "secs": 227,
+   "ok": true
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b": {
+   "words": 1245,
+   "sections": 11,
+   "unverified": 1,
+   "unit_slips": 0,
+   "bad": [
+    "29"
+   ],
+   "secs": 79,
+   "ok": true
+  },
+  "moonshotai/kimi-k3.1-pro": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (503)). Try again in a while, or switch to Groq (see README).",
+   "secs": 0
+  },
+  "z-ai/glm-5.3-flash": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (504)). Try again in a while, or switch to Groq (see README).",
+   "secs": 302
+  },
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
+   "words": 1008,
+   "sections": 11,
+   "unverified": 3,
+   "unit_slips": 0,
+   "bad": [
+    "70,000",
+    "28.9",
+    "30.19"
+   ],
+   "secs": 137,
+   "ok": true
+  },
+  "mistralai/mistral-large-4-1t-a52b": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (500)). Try again in a while, or switch to Groq (see README).",
+   "secs": 210
+  }
+ },
+ {
+  "company": "Golkunda Diamonds & Jewellery Ltd",
+  "quarter": "Q2 FY27",
+  "chars": 24561,
+  "gemini": {
+   "words": 1057,
+   "sections": 12,
+   "unverified": 1,
+   "unit_slips": 0,
+   "bad": [
+    "113"
+   ],
+   "model": "gemini-3.6-flash"
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "words": 956,
+   "sections": 11,
+   "unverified": 1,
+   "unit_slips": 0,
+   "bad": [
+    "113"
+   ],
+   "secs": 108,
+   "ok": true
+  },
+  "nvidia/nemotron-3.5-lightning:free": {
+   "words": 1247,
+   "sections": 11,
+   "unverified": 0,
+   "unit_slips": 0,
+   "bad": [],
+   "secs": 164,
+   "ok": true
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b": {
+   "words": 1091,
+   "sections": 12,
+   "unverified": 2,
+   "unit_slips": 0,
+   "bad": [
+    "7.9",
+    "113"
+   ],
+   "secs": 147,
+   "ok": true
+  },
+  "moonshotai/kimi-k3.1-pro": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (503)). Try again in a while, or switch to Groq (see README).",
+   "secs": 30
+  },
+  "z-ai/glm-5.3-flash": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (504)). Try again in a while, or switch to Groq (see README).",
+   "secs": 302
+  },
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
+   "words": 761,
+   "sections": 12,
+   "unverified": 3,
+   "unit_slips": 0,
+   "bad": [
+    "7.9",
+    "84.6",
+    "113"
+   ],
+   "secs": 28,
+   "ok": true
+  },
+  "mistralai/mistral-large-4-1t-a52b": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (no reply in 340s). Try again in a while, or switch to Groq (see README).",
+   "secs": 340
+  }
+ }
+]
