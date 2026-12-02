@@ -29,7 +29,7 @@ import concalls as C
 say = C.say
 FILE = C.DATA / "models.json"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
-SECTIONS = ("nvidia", "backup", "openrouter", "mistral", "sambanova")  # Gemini ("ai") upgrades itself
+SECTIONS = ("nvidia", "backup", "openrouter", "mistral")  # SambaNova now wants a card  # Gemini ("ai") upgrades itself
 
 # hand-checked answers for tools/restore_pivots.json (index -> True = a real pivot)
 GOLD = {8: True, 9: True, 10: True, 23: True, 40: True, 43: True, 49: True, 54: True, 64: True, 91: True, 82: True,
@@ -61,7 +61,8 @@ def now_ist():
 
 
 def current(m, role):
-    use = (m.get("roles", {}).get(role) or {}).get("use")
+    r = m.get("roles", {}).get(role) or {}
+    use = None if "didn't answer" in r.get("why", "") else r.get("use")
     return [tuple(x) for x in use] if use else list(C.DEFAULT_ROLES[role])
 
 
@@ -120,7 +121,7 @@ def newcomers(m, found, per=5, total=10):
                 continue
             seen.add(fam)
             t = m.get("tested", {}).get(f"{sec}|{i}")
-            if (sec, i) in in_use or (t and t.get("date", "") >= cutoff):
+            if (sec, i) in in_use or (t and t.get("date", "") >= cutoff and not t.get("pivots", {}).get("err")):
                 continue
             mine.append((sec, i))
         pick += mine[:per]
@@ -274,7 +275,7 @@ def decide(role, new, cur, ans_new, ans_cur, P):
         if p.get("err") or p.get("answered", 0) < 31 or p.get("right", 0) < 28 or p.get("secs", 999) > LIMITS["fast_secs"]:
             return False, "below the bar"
         if not cur_ok:
-            return True, f"today's model didn't answer; newcomer {p['right']}/31 in {p['secs']}s"
+            return False, "today's model was busy - compare next month"
         if p["right"] > cp["right"] or (p["right"] == cp["right"] and p["secs"] < 0.6 * cp.get("secs", 999)):
             return True, f"{p['right']}/31 in {p['secs']}s vs {cp['right']}/31 in {cp.get('secs')}s"
         return False, f"{p['right']}/31 in {p['secs']}s - not better than {cp['right']}/31 in {cp.get('secs')}s"
@@ -287,8 +288,8 @@ def decide(role, new, cur, ans_new, ans_cur, P):
         return False, f"numbers in the source {x.get('share')} vs {cx.get('share')}"
     if role == "writer" and cur_ok and p["right"] < cp["right"] - 1:
         return False, f"pivots {p['right']}/31 vs {cp['right']}/31"
-    if not cur_job:
-        return True, "today's model didn't answer; newcomer passed the bar"
+    if not cur_job:  # busy or overloaded today is not a reason to replace it (withdrawn models: check_listed)
+        return False, "today's model was busy - compare next month"
     task = P["change"][0] if key == "change" else P["link"]
     win = judge(task, ans_new.get(key, ""), ans_cur[key], {new["model"], (cur or {}).get("model", "")})
     if win is None:
@@ -315,6 +316,10 @@ def monthly(minutes=50):
             continue
         say(f"  today's {role}: {model}")
         r, a = run_exam(sec, model, P, deadline, full=True)
+        if any((r.get(k) or {}).get("err") for k in ("pivots", "change", "link")):
+            say("    busy - one more try in 2 minutes")
+            time.sleep(120)
+            r, a = run_exam(sec, model, P, deadline, full=True)
         r["listed"] = model in found.get(sec, [model])
         base[role] = base[(sec, model)] = r
         base_ans[role] = base_ans[(sec, model)] = a

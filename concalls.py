@@ -597,7 +597,10 @@ def role(name):
             _ROLES = json.loads((DATA / "models.json").read_text(encoding="utf-8")).get("roles", {})
         except Exception:
             _ROLES = {}
-    use = (_ROLES.get(name) or {}).get("use")
+    r = _ROLES.get(name) or {}
+    if "didn't answer" in r.get("why", ""):  # chosen only because today's model was busy (2 Dec 2026): ignore
+        r = {}
+    use = r.get("use")
     return [tuple(x) for x in use] if use else list(DEFAULT_ROLES[name])
 
 

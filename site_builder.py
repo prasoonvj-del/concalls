@@ -485,8 +485,9 @@ def build(quiet=False):
         try:  # which AI model does which job, and the monthly model check (models.py)
             M = json.loads((C.DATA / "models.json").read_text(encoding="utf-8")) if (C.DATA / "models.json").exists() else {}
             H["models"] = {"roles": {r: {"use": [list(x) for x in C.role(r)], **{k: v for k, v in (M.get("roles", {}).get(r) or {}).items()
-                                                                                  if k != "use"}} for r in C.DEFAULT_ROLES},
-                           "events": M.get("events", [])[-12:], "check": (M.get("checks") or [None])[-1]}
+                                                                                  if k != "use" and "didn't answer" not in str((M.get("roles", {}).get(r) or {}).get("why"))}}
+                                     for r in C.DEFAULT_ROLES},
+                           "events": [e for e in M.get("events", []) if "didn't answer" not in e.get("why", "")][-12:], "check": (M.get("checks") or [None])[-1]}
         except Exception as e:
             C.say(f"  (model list not added: {e})")
         (data / "health.js").write_text(_js("DESK_HEALTH", None, H), encoding="utf-8")
