@@ -2437,6 +2437,32 @@
   }
 
   /** System status: is Market Desk updating on time, which free AIs answered or ran out, what broke. */
+  /** Which free AI model does which job, and what the monthly model check found (models.py). */
+  function modelsCard(M) {
+    if (!M || !M.roles) return "";
+    const JOB = { fast: ["Quick jobs", "sorting news, checking pivots, clean-ups"], writer: ["Writing", "business sections, concall comparisons, stories, briefs"],
+      storyteller: ["Joining the dots", "week, month and quarter reviews"] };
+    const nm = (m) => esc(String(m || "").split("/").pop().replace(/:free$/, ""));
+    const PROV = { backup: "Groq", nvidia: "NVIDIA", openrouter: "OpenRouter", mistral: "Mistral", ai: "Google", sambanova: "SambaNova" };
+    const ck = M.check;
+    const rows = ck ? (ck.results || []).map((r) => {
+      const p = r.pivots || {}, c = r.change || {}, l = r.link || {};
+      const v = r.current ? `in use (${esc((JOB[r.role] || [r.role])[0])})` : (r.switched || []).length
+        ? `<b>now does: ${r.switched.map((j) => esc((JOB[j] || [j])[0])).join(", ")}</b>` : esc((p.err ? "didn't answer" : p.right < 26 ? "too many wrong pivots" : Object.values(r.verdict || {})[0] || "–").slice(0, 70));
+      return `<tr><td>${nm(r.model)} <span class="m">${PROV[r.sec] || esc(r.sec)}</span></td><td>${p.err ? "–" : `${p.right}/${p.of}`}</td>
+        <td>${p.secs ?? "–"}s</td><td>${c.share != null ? Math.round(c.share * 100) + "%" : "–"}</td><td>${l.secs != null && !l.err ? l.secs + "s" : "–"}</td><td>${v}</td></tr>`;
+    }).join("") : "";
+    return `<div class="card"><h2>AI models <span class="m">checked automatically on the 2nd of every month · a newer free model takes over a job only if it does at least as well</span></h2>
+      <div class="tw"><table class="tt"><tr><th>Job</th><th>Model in use</th><th>Since</th></tr>
+      ${Object.entries(M.roles).map(([r, x]) => `<tr><td><b>${esc((JOB[r] || [r])[0])}</b><div class="m">${esc((JOB[r] || ["", ""])[1])}</div></td>
+        <td>${nm((x.use || [[]])[0][1])} <span class="m">${PROV[(x.use || [[]])[0][0]] || ""}</span></td><td class="m">${esc(x.since || "starting choice (29 Nov 2026 test)")}</td></tr>`).join("")}</table></div>
+      <div class="m">Gemini isn't listed: Market Desk always asks Google for its latest Flash model, so it upgrades by itself.</div>
+      ${(M.events || []).length ? `<h3>Changes</h3>${M.events.slice().reverse().map((e) => `<div class="m">${esc(e.at)} · ${esc((JOB[e.role] || [e.role])[0])}: ${nm(e.from)} → <b>${nm(e.to)}</b> (${esc(e.why)})</div>`).join("")}` : ""}
+      ${ck ? `<h3>Last check ${esc(ck.at)} <span class="m">exam on Market Desk's own data: 31 hand-checked pivots, numbers kept true to a concall, a week's storylines</span></h3>
+        <div class="tw"><table class="tt"><tr><th>Model</th><th>Pivots right</th><th>Time</th><th>Numbers true to source</th><th>Storylines</th><th>Result</th></tr>${rows}</table></div>`
+        : `<div class="m">The first check runs on the 2nd of next month at 1:30 am.</div>`}</div>`;
+  }
+
   async function pageStatus() {
     if (!window.DESK_HEALTH) { try { await loadScript("data/health.js"); } catch (e) { window.DESK_HEALTH = { runs: [] }; } }
     const R = (window.DESK_HEALTH || {}).runs || [];
@@ -2465,6 +2491,7 @@
       ${Object.keys(quota).length ? `<div class="card"><h2>When free allowances ran out <span class="m">last 7 days · the time it first happened</span></h2>
         <div class="tw"><table class="tt"><tr><th>AI</th>${last7.map((d) => `<th>${d.slice(5)}</th>`).join("")}</tr>
         ${Object.entries(quota).map(([k, q]) => `<tr><td>${esc(k)}</td>${last7.map((d) => `<td>${q[d] || "–"}</td>`).join("")}</tr>`).join("")}</table></div></div>` : ""}
+      ${modelsCard((window.DESK_HEALTH || {}).models)}
       ${errs.length ? `<div class="card"><h2>What failed recently</h2>${errs.slice(0, 12).map((e) => `<div class="m st-e">${esc(e)}</div>`).join("")}</div>` : ""}
       <div class="card"><h2>Recent updates <span class="m">${R.length} recorded</span></h2><div class="tw"><table class="tt">
         <tr><th>Finished</th><th>Kind</th><th>Minutes</th><th>AI answers</th><th>AI failures</th><th>Write-ups kept from before</th></tr>

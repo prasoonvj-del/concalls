@@ -482,6 +482,13 @@ def build(quiet=False):
         C.say(f"  (business mix not added: {e})")
     try:  # system status: one line per update
         H = json.loads((C.DATA / "health.json").read_text(encoding="utf-8")) if (C.DATA / "health.json").exists() else {"runs": []}
+        try:  # which AI model does which job, and the monthly model check (models.py)
+            M = json.loads((C.DATA / "models.json").read_text(encoding="utf-8")) if (C.DATA / "models.json").exists() else {}
+            H["models"] = {"roles": {r: {"use": [list(x) for x in C.role(r)], **{k: v for k, v in (M.get("roles", {}).get(r) or {}).items()
+                                                                                  if k != "use"}} for r in C.DEFAULT_ROLES},
+                           "events": M.get("events", [])[-12:], "check": (M.get("checks") or [None])[-1]}
+        except Exception as e:
+            C.say(f"  (model list not added: {e})")
         (data / "health.js").write_text(_js("DESK_HEALTH", None, H), encoding="utf-8")
     except Exception as e:
         C.say(f"  (status page data not added: {e})")

@@ -1,0 +1,68 @@
+name: Monthly model check
+
+# Once a month, test newer free AI models on Market Desk's own data and switch a job to one only if it does at least
+# as well (models.py). 1:30 am IST on the 2nd: no update runs between 22:40 and 05:10, and it shares the update's
+# queue, so the two never write the data at the same time.
+on:
+  schedule:
+    - cron: "0 20 1 * *"   # 20:00 UTC on the 1st = 01:30 IST on the 2nd
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Time limit for the exams (minutes)"
+        default: "50"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore saved data (kept on the 'data' branch)
+        run: |
+          git fetch --depth 1 origin data
+          rm -rf data summaries
+          git archive FETCH_HEAD | tar -x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Examine new free models
+        timeout-minutes: 60
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          PYTHONUNBUFFERED: "1"
+        run: python models.py ${{ inputs.minutes || '50' }}
+
+      - name: Save the result (only data/models.json changes)
+        run: |
+          [ -f data/models.json ] || exit 0
+          cp data/models.json /tmp/models.json
+          git fetch --depth 1 origin data
+          tmp=$(mktemp -d)
+          git archive FETCH_HEAD | tar -x -C "$tmp"
+          cp /tmp/models.json "$tmp/data/models.json"
+          cd "$tmp"
+          git init -q -b data
+          git config user.name "market-desk-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Model check $(date -u '+%F %H:%M') UTC"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:data

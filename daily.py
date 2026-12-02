@@ -602,6 +602,9 @@ def main():
             backstory.step("request")
         except Exception:
             say(f"\n!! 'Story so far' failed:\n{traceback.format_exc()}")
+    if conf["concalls"]:  # full updates: is every job's AI model still offered? (one list call per provider)
+        import models
+        models.check_listed()
     try:
         import season
         season.check()

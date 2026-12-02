@@ -117,7 +117,7 @@ def step(lib, limit=150, deadline=None):
     try:
         # fast models only: if Qwen's free allowance is used up, stop and carry on next update - a slow model here
         # once pushed a whole update past its time limit
-        pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("ai", "gemini-flash-lite-latest")], wait=90)
+        pool = C.Pool.picked(C.role("fast") + [("ai", "gemini-flash-lite-latest")], wait=90)
     except C.AIError as e:
         SAY(f"  value chains skipped: {e}")
         return

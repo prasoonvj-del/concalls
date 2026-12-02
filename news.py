@@ -801,7 +801,7 @@ def build(conf=None, log_failed=True):
     if fresh:
         try:  # Qwen 3.8 on Groq sorts the news (29 Nov trial: as good as Nemotron, 7x faster, best at weeding out
             # irrelevant stories); the usual models take over if its free allowance runs out
-            sorter = C.Pool.picked([("backup", "qwen/qwen3.8-27b")], then=bulk, wait=150)
+            sorter = C.Pool.picked(C.role("fast"), then=bulk, wait=150)
         except C.AIError:
             sorter = bulk
         tag(fresh, sorter)

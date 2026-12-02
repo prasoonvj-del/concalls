@@ -406,8 +406,8 @@ def clean_events(data, cache, today):
         return
     rows = "\n".join(f"{i} | {e['when']} | {e.get('date', '')} | {e.get('kind') or '-'} | {e['what']} | {e.get('impact') or '-'}"
                      for i, e in enumerate(cand))
-    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("mistral", "mistral-medium-latest"),  # small jobs: Mistral's
-                          ("ai", "gemini-flash-latest"), ("nvidia", "minimaxai/minimax-m3.1-flash")], wait=150)  # big monthly allowance  # fast models only
+    pool = C.Pool.picked(C.role("fast") + [("mistral", "mistral-medium-latest"),  # small jobs: Mistral's
+                          ("ai", "gemini-flash-latest")] + C.role("storyteller"), wait=150)  # big monthly allowance  # fast models only
     try:
         text, _ = pool.ask(EVENTS_PROMPT.format(today=today, rows=rows), label=f"cleaning {len(cand)} week-ahead items")
     except C.AIError as e:
@@ -522,8 +522,8 @@ def clean_policy(data, cache):
     if old.get("k") == key:
         data["policy_clean"] = old["out"]
         return
-    pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b"), ("mistral", "mistral-medium-latest"),  # small jobs: Mistral's
-                          ("ai", "gemini-flash-latest"), ("nvidia", "minimaxai/minimax-m3.1-flash")], wait=150)  # big monthly allowance
+    pool = C.Pool.picked(C.role("fast") + [("mistral", "mistral-medium-latest"),  # small jobs: Mistral's
+                          ("ai", "gemini-flash-latest")] + C.role("storyteller"), wait=150)  # big monthly allowance
     # one small request per group of bodies (big regulators alone, the rest together), so a slow model still answers
     groups = {}
     for i, r in enumerate(rows):
@@ -728,7 +728,7 @@ def screen(idx, cache, review_limit=300, minutes=8):
     if not todo:
         return
     try:  # Qwen 3.8 on Groq first (31 of 31 right in the 29 Nov test, in seconds), Nemotron and Gemini after it
-        pool = C.Pool.picked([("backup", "qwen/qwen3.8-27b")], then=C.Pool(quality=True), wait=120)
+        pool = C.Pool.picked(C.role("fast"), then=C.Pool(quality=True), wait=120)
     except C.AIError:
         return
     stop = time.time() + minutes * 60
@@ -1086,7 +1086,7 @@ def _review_pool(pool):
     """Reviews that join a week's or month's stories: MiniMax M3.1 (most thorough storylines in the 29 Nov test),
     then Nemotron, then Gemini's full models, then whatever the run was using."""
     try:
-        return C.Pool.picked([("nvidia", "minimaxai/minimax-m3.1-flash"), ("nvidia", "nvidia/nemotron-3-ultra-550b-a55b")],
+        return C.Pool.picked(C.role("storyteller") + C.role("writer")[:1],
                              then=C.Pool(quality=True), wait=360)
     except C.AIError:
         return pool or C.Pool()

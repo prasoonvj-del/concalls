@@ -578,6 +578,28 @@ BUILD = False  # build season (season.py): the allowance goes to completing the 
 QUALITY_BACKUPS = [("nvidia", "nvidia/nemotron-3-ultra-550b-a55b"),
                    ("openrouter", "nvidia/nemotron-3-ultra-550b-a55b:free")]
 
+# Which free model does which job. These are the starting choices (29 Nov 2026 test); the monthly model check
+# (models.py, .github/workflows/models.yml) tests newer free models and writes its choices to data/models.json,
+# which wins over these. Every job falls back to the rest of its chain if its model refuses or disappears.
+DEFAULT_ROLES = {
+    "fast": [("backup", "qwen/qwen3.8-27b")],                   # sorting news, checking pivots, clean-ups
+    "writer": QUALITY_BACKUPS,                                   # business sections, concall comparisons, stories
+    "storyteller": [("nvidia", "minimaxai/minimax-m3.1-flash")],  # week / month reviews that join stories
+}
+_ROLES = None
+
+
+def role(name):
+    """[(config section, model), ...] for a job - the monthly check's choice if there is one."""
+    global _ROLES
+    if _ROLES is None:
+        try:
+            _ROLES = json.loads((DATA / "models.json").read_text(encoding="utf-8")).get("roles", {})
+        except Exception:
+            _ROLES = {}
+    use = (_ROLES.get(name) or {}).get("use")
+    return [tuple(x) for x in use] if use else list(DEFAULT_ROLES[name])
+
 
 class Pool:
     dead = set()  # providers that asked for payment this run, or failed twice (NVIDIA / OpenRouter)
@@ -596,7 +618,7 @@ class Pool:
             # Nemotron 3 Ultra first (fuller, as exact in the 27 Nov test), Gemini's full models next, then Ultra
             # through OpenRouter. A slow or refusing NVIDIA just hands over to Gemini; quality never drops below today's.
             first, last = [], []
-            for i, (sec, model) in enumerate(QUALITY_BACKUPS):
+            for i, (sec, model) in enumerate(role("writer")):
                 if sec in {d.lower() for d in Pool.dead}:
                     continue
                 try:
@@ -819,7 +841,7 @@ def download_list(days):
     to = dt.date.today()
     frm = to - dt.timedelta(days=days)
     say(f"\nLooking for concall transcripts filed on BSE, {frm:%d %b} - {to:%d %b %Y}")
-    new, day = 0, frm
+    day = frm
     while day <= to:
         end = min(day + dt.timedelta(days=6), to)
         print(f"  {day:%d %b} - {end:%d %b} ... ", end="", flush=True)

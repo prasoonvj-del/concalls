@@ -24,6 +24,7 @@ A free, automatic research site: https://prasoonvj-del.github.io/concalls/
 | `segments.py`, `valuechain.py`, `decks.py`, `highlights.py`, `watch.py`, `timeline.py` | Business mix, theme value chains, investor decks, top-10, follow-through, company timelines |
 | `site_builder.py` | Turns `data/*.json` into `public/` (fingerprinted files) |
 | `web/app.js`, `web/app.css`, `web/index.html` | The site (plain JS, no build step) |
+| `models.py` | Which free model does which job; the monthly model check and the daily "still offered?" check |
 | `tools/` | One-off tests and trials, run on GitHub by `.github/workflows/scout.yml` (by hand) |
 
 ## Which AI does what (all free allowances; tested 29 Nov 2026)
@@ -34,6 +35,13 @@ A free, automatic research site: https://prasoonvj-del.github.io/concalls/
 | Week / month / quarter reviews | MiniMax M3.1 on NVIDIA | Nemotron, Gemini |
 | Bulk side jobs (business mix, deck summaries) | Gemini Lite | others |
 | Web research for stories | Groq search (gpt-oss) | Tavily (capped 45/day, 950/month), then open sources |
+**These choices update themselves.** Every job asks `C.role("fast" | "writer" | "storyteller")` for its model. The
+starting choices are `C.DEFAULT_ROLES`; `models.py` (run by `.github/workflows/models.yml`, 1:30 am IST on the 2nd of
+each month) lists the free models each provider offers, examines newcomers on Market Desk's own data (31 hand-checked
+pivots, numbers true to a concall, a week's storylines judged blind against today's model in both orders) and writes
+`data/models.json` only when a newcomer does at least as well. Each full update also checks that every job's model is
+still offered and moves to the next-best one the same day if not. Results: More -> System status -> AI models.
+Never hard-code a model name in a job - add a role instead. Gemini uses "-latest" names and upgrades itself.
 Keys are GitHub secrets: GEMINI, GROQ, NVIDIA, OPENROUTER, MISTRAL, TAVILY (`*_API_KEY`). SambaNova now wants a card.
 
 ## Rules that matter
