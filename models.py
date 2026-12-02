@@ -121,7 +121,7 @@ def newcomers(m, found, per=5, total=10):
                 continue
             seen.add(fam)
             t = m.get("tested", {}).get(f"{sec}|{i}")
-            if (sec, i) in in_use or (t and t.get("date", "") >= cutoff and not t.get("pivots", {}).get("err")):
+            if (sec, i) in in_use or (t and t.get("date", "") >= cutoff and not t.get("pivots", {}).get("err") and t.get("pivots", {}).get("answered")):
                 continue
             mine.append((sec, i))
         pick += mine[:per]
