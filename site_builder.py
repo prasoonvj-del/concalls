@@ -488,6 +488,11 @@ def build(quiet=False):
                                                                                   if k != "use" and "didn't answer" not in str((M.get("roles", {}).get(r) or {}).get("why"))}}
                                      for r in C.DEFAULT_ROLES},
                            "events": [e for e in M.get("events", []) if "didn't answer" not in e.get("why", "")][-12:], "check": (M.get("checks") or [None])[-1]}
+            for x in (H["models"]["check"] or {}).get("results", []):  # switches made only because a model was busy
+                if any("didn't answer" in v for v in (x.get("verdict") or {}).values()):  # (2 Dec 2026) didn't count
+                    x.pop("switched", None)
+                    x["verdict"] = {k: ("today's model was busy - compare next month" if "didn't answer" in v else v)
+                                    for k, v in x["verdict"].items()}
         except Exception as e:
             C.say(f"  (model list not added: {e})")
         (data / "health.js").write_text(_js("DESK_HEALTH", None, H), encoding="utf-8")
