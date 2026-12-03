@@ -61,14 +61,14 @@
     if (window.DESK_CCH[c.k] == null) { try { await loadScript("data/cc/" + c.k + ".js" + CCV); } catch (e) { staleCheck(true); return ""; } }
     const x = window.DESK_CCH[c.k];
     if (!x || typeof x !== "object" || x.c !== c.company) { staleCheck(true); return ""; }
-    return x.h || "";
+    return citeAll(x.h || "");
   }
   async function ovHtml(o) {
     window.DESK_OVH = window.DESK_OVH || {};
     if (window.DESK_OVH[o.k] == null) { try { await loadScript("data/cc/" + o.k + ".js" + CCV); } catch (e) { staleCheck(true); return ""; } }
     const x = window.DESK_OVH[o.k];
     if (!x || typeof x !== "object" || x.c !== o.sector + (o.ind || "")) { staleCheck(true); return ""; }
-    return raInto(rateTables(dirInto(watchUp(watchedTidy(x.h || "")), o.shifts || []), o.sector), o.sector, o.ind || "");
+    return citeAll(raInto(rateTables(dirInto(watchUp(watchedTidy(x.h || "")), o.shifts || []), o.sector), o.sector, o.ind || ""));
   }
   // "Where the industry is heading": sources as small labels, and each shift's momentum - how many of the
   // industry's companies talked about it, quarter by quarter (counted in code from their concall summaries)
@@ -83,10 +83,7 @@
     let lastN = h;
     for (let n = h.nextElementSibling; n && !/^H[12]$/.test(n.tagName); n = n.nextElementSibling) {
       lastN = n;
-      n.innerHTML = n.innerHTML.replace(/\s*\[([^\]<>]{3,240})\]/g, (m, t) => {
-        const parts = t.split(/\s*;\s*/).filter(Boolean);
-        return `<sup class="cn">${parts.map((p) => `<a tabindex="0" data-src="${p.replace(/"/g, "&quot;")}">${num(p)}</a>`).join(",")}</sup>`;
-      });
+      n.innerHTML = n.innerHTML.replace(/\s*\[([^\]<>]{3,3000})\]/g, (m, t) => citeMark(t, num));
     }
     if (srcs.length) {
       const l = document.createElement("div"); l.className = "cnl";
@@ -105,13 +102,41 @@
     }
     return box.innerHTML;
   }
+  // A reference in brackets becomes a small mark so the eye stays on the sentence: up to 3 sources as small
+  // numbers, more as one "8 sources" mark; tap either to see them.
+  function citeMark(t, num) {
+    const parts = t.split(/\s*;\s*/).filter(Boolean);
+    const q = (x) => x.replace(/"/g, "&quot;");
+    if (parts.length > 3) {
+      parts.forEach((p) => num(p));
+      return `<sup class="cn"><a tabindex="0" data-src="${q(parts.join("\n"))}">${parts.length} sources</a></sup>`;
+    }
+    return `<sup class="cn">${parts.map((p) => `<a tabindex="0" data-src="${q(p)}">${num(p)}</a>`).join(",")}</sup>`;
+  }
+  const REFX = /concall|con-call|earnings call|\bdeck\b|presentation|filing|annual report|analysis,|\bQ[1-4] ?FY ?\d{2}|\bH[12] ?FY|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}/i;
+  // every other reference in brackets anywhere in a concall summary or industry overview, listed once at the end
+  function citeAll(html) {
+    const box = document.createElement("div"); box.innerHTML = html;
+    const srcs = [];
+    const num = (t) => { t = t.trim(); let i = srcs.indexOf(t); if (i < 0) { srcs.push(t); i = srcs.length - 1; } return i + 1; };
+    box.querySelectorAll("p,li,td").forEach((n) => {
+      if (n.querySelector("p,li,td") || n.closest(".cnl")) return;
+      if (!/\[[^\]]{3,}\]/.test(n.innerHTML)) return;
+      n.innerHTML = n.innerHTML.replace(/\s*\[([^\]<>]{3,3000})\]/g, (m, t) => REFX.test(t) ? citeMark(t, num) : m);
+    });
+    if (!srcs.length) return html;
+    const l = document.createElement("div"); l.className = "cnl";
+    l.innerHTML = `<b>Sources</b> ` + srcs.map((t, i) => `<span><i>${i + 1}</i> ${t}</span>`).join("");
+    box.appendChild(l);
+    return box.innerHTML;
+  }
   // "What to watch next quarter" sits just above the "Bullish vs cautious" table
   document.addEventListener("click", (e) => {
     const a = e.target.closest && e.target.closest(".cn a");
     const old = document.querySelector(".cntip");
     if (old) old.remove();
     if (!a) return;
-    const tip = document.createElement("div"); tip.className = "cntip"; tip.textContent = a.dataset.src;
+    const tip = document.createElement("div"); tip.className = "cntip"; tip.style.whiteSpace = "pre-line"; tip.textContent = a.dataset.src;
     document.body.appendChild(tip);
     const r = a.getBoundingClientRect();
     tip.style.left = Math.max(8, Math.min(window.innerWidth - tip.offsetWidth - 8, r.left - 20)) + "px";
