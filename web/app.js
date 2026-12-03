@@ -2385,6 +2385,51 @@
   /* ------------------------------------------------------------ trackers */
   /** Value chains: for each theme, the companies at each layer - the headline owners, the systems makers, and the
    *  component / material makers beneath them (often the quieter compounders). Built from business profiles. */
+  // every thread the Top 10 has ever picked, kept for good: when it was identified, how it has moved since
+  async function pageDevs(names) {
+    if (!window.DESK_HLLOG) { try { await loadScript("data/hllog.js" + CCV, 8000); } catch (e) { window.DESK_HLLOG = { items: [] }; } }
+    const L = window.DESK_HLLOG || { items: [] };
+    const st = store.get("devs", { q: "", show: "all", dir: "", lim: 30 });
+    const day = (d) => d ? new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "2-digit" }) : "";
+    const DIR = { up: ["▲ upside", "pos"], down: ["▼ risk", "neg"], watch: ["● watch", ""] };
+    const pc = (v) => v == null ? "–" : `<span class="${v >= 0 ? "pos" : "neg"}">${v > 0 ? "+" : ""}${v}%</span>`;
+    view.innerHTML = `<h1>Trackers</h1>
+      <div class="sub">Every thread the Top 10 has picked, kept for good${L.latest ? " · list of " + esc(day(L.latest)) : ""} · newest first · prices from Yahoo, check before acting</div>
+      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === "devs" ? "on" : ""}">${names[k]}</button>`).join("")}</div>
+      <div class="filters"><input type="search" id="dq" placeholder="Search thread or company" value="${esc(st.q)}">
+        <select id="dshow"><option value="all">All threads</option><option value="on" ${st.show === "on" ? "selected" : ""}>On today's list</option><option value="off" ${st.show === "off" ? "selected" : ""}>Off the list</option></select>
+        <select id="ddir"><option value="">Any direction</option><option value="up" ${st.dir === "up" ? "selected" : ""}>Upside</option><option value="down" ${st.dir === "down" ? "selected" : ""}>Risk</option><option value="watch" ${st.dir === "watch" ? "selected" : ""}>Watch</option></select></div>
+      <div id="dbody"></div>`;
+    const draw = () => {
+      Object.assign(st, { q: $("#dq").value, show: $("#dshow").value, dir: $("#ddir").value });
+      store.set("devs", st);
+      const q = st.q.toLowerCase();
+      const rows = (L.items || []).filter((e) => (st.show === "all" || (st.show === "on") === !!e.on) && (!st.dir || e.dir === st.dir)
+        && (!q || e.name.toLowerCase().includes(q) || (e.cos || []).some((c) => c.name.toLowerCase().includes(q))));
+      if (!rows.length) { $("#dbody").innerHTML = empty("No threads for these filters yet."); return; }
+      const co = (c) => `<a href="#companies/${encodeURIComponent(c.name)}">${esc(c.name.replace(/\s+(Ltd\.?|Limited)$/i, ""))}</a>${c.chg != null ? " " + pc(c.chg) : ""}`;
+      $("#dbody").innerHTML = `<div class="card"><h2>${plural(rows.length, "thread")} <span class="m">tap one for its record · price change = average of its companies since the day it was first identified, next to the Nifty's</span></h2>
+        ${rows.slice(0, st.lim).map((e) => { const d = DIR[e.dir] || DIR.watch, d0 = DIR[e.dir0] || d;
+          return `<details class="dv"><summary><div class="dv-h"><span class="dv-d">${esc(day(e.first))}</span>
+            <b>${esc(e.name)}</b> <span class="${d[1]}">${d[0]}</span>
+            <span class="chip">${e.on ? "on the list · " + plural(e.days_on, "day") : "off since " + esc(day(e.last_on)) + " · " + plural(e.days_on, "day") + " on it"}</span>
+            <span class="dv-p" title="price change since first identified, average of its companies">${pc(e.chg)}${e.nifty != null ? ` <span class="m">Nifty ${e.nifty > 0 ? "+" : ""}${e.nifty}%</span>` : ""}</span></div>
+            <div class="m dv-s">${e.stage0 ? `<b>${esc(e.stage0)}</b>${e.stage && e.stage !== e.stage0 ? " → <b>" + esc(e.stage) + "</b>" : ""} · ` : ""}${esc(e.head || e.head0)}</div></summary>
+            <div class="dv-b">
+              ${(e.cos || []).length ? `<div><span class="m">Companies:</span> ${e.cos.map(co).join(" · ")}</div>` : ""}
+              <div><span class="m">When identified (${esc(day(e.first))}):</span> ${e.stage0 ? `<b>${esc(e.stage0)}</b> · ` : ""}${d0[0]} · ${esc(e.head0)}${e.move0 != null ? ` <span class="m">(price then: ${e.move0 > 0 ? "+" : ""}${e.move0}% vs Nifty over the month before)</span>` : ""}</div>
+              ${e.next ? `<div><span class="m">Next trigger:</span> ${esc(e.next)}</div>` : ""}
+              ${e.risk ? `<div><span class="m">What would break it:</span> ${esc(e.risk)}</div>` : ""}
+              ${(e.hist || []).length > 1 ? `<div class="m" style="margin-top:6px">How the view changed</div><ul>${e.hist.map((h) => `<li>${esc(day(h.d))}: ${h.stage ? `<b>${esc(h.stage)}</b> · ` : ""}${(DIR[h.dir] || DIR.watch)[0]} · ${esc(h.head)}</li>`).join("")}</ul>` : ""}
+              ${(e.since || []).length ? `<div class="m" style="margin-top:6px">Since it was identified</div><ul>${e.since.map((x) => `<li>${esc(day(x.d))} · ${esc(x.co.replace(/\s+(Ltd\.?|Limited)$/i, ""))}: ${esc(x.t)}</li>`).join("")}</ul>` : ""}
+              ${(e.thread || []).length ? `<div class="m" style="margin-top:6px">The evidence it was built on</div><ul>${e.thread.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+            </div></details>`; }).join("")}
+        ${rows.length > st.lim ? `<button class="kmore" id="dmore">Show all ${rows.length}</button>` : ""}</div>`;
+      if ($("#dmore")) $("#dmore").onclick = () => { st.lim = 9999; draw(); };
+    };
+    ["#dq", "#dshow", "#ddir"].forEach((s) => $(s).addEventListener(s === "#dq" ? "input" : "change", draw));
+    draw();
+  }
   async function pageChains(names, T) {
     if (!window.DESK_VC) { try { await loadScript("data/valuechain.js"); } catch (e) { window.DESK_VC = {}; } }
     const V = window.DESK_VC || {};
@@ -2400,7 +2445,7 @@
     const short = (n) => n.replace(/-\$$/, "").replace(/\s+(Ltd\.?|Limited)$/i, "");
     view.innerHTML = `<h1>Trackers</h1>
       <div class="sub">Who supplies each theme, layer by layer · read by AI from business profiles and concalls · check the company page before acting</div>
-      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === "chains" ? "on" : ""}">${names[k]} ${k === "themes" || k === "chains" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
+      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === "chains" ? "on" : ""}">${names[k]} ${k === "themes" || k === "chains" || k === "devs" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
       <div id="vcb"></div>`;
     if (!themes.length) { $("#vcb").innerHTML = empty("Value chains are being built - companies are read a few at a time in each update."); return; }
     const draw = () => {
@@ -2503,9 +2548,10 @@
   async function pageTrackers(which) {
     const D = await getTrack();
     const T = D.trackers || {};
-    which = ["pivots", "themes", "chains", "results", "orders", "calls"].includes(which) ? which : "pivots";
-    const names = { pivots: "Pivots", themes: "Themes", chains: "Value chains", results: "Results", orders: "Order wins", calls: "Broker calls" };
+    which = ["pivots", "themes", "chains", "devs", "results", "orders", "calls"].includes(which) ? which : "pivots";
+    const names = { pivots: "Pivots", themes: "Themes", chains: "Value chains", devs: "Developments", results: "Results", orders: "Order wins", calls: "Broker calls" };
     if (which === "chains") return pageChains(names, T);
+    if (which === "devs") return pageDevs(names);
     const NOISE = /\b(drhp|ipo|public issue|sebi nod|listing on|lists on|files? (for|draft))\b/i;
     const rows0 = (T[which === "themes" ? "pivots" : which] || []).filter((r) => !/pivots|themes/.test(which) || !NOISE.test(r.what));
     const secs = [...new Set(rows0.map((r) => r.sector || "Other"))].sort();
@@ -2513,7 +2559,7 @@
     st.kind = "";
     view.innerHTML = `<h1>Trackers</h1>
       <div class="sub">Pulled from the news by AI and kept for four months${T.updated ? " · updated " + esc(T.updated.replace("T", " ")) : ""} · check figures in the linked story before acting</div>
-      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === which ? "on" : ""}">${names[k]} ${k === "themes" || k === "chains" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
+      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === which ? "on" : ""}">${names[k]} ${k === "themes" || k === "chains" || k === "devs" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
       <div class="filters"><input type="search" id="kq" placeholder="Search company" value="${esc(st.q)}">
         <select id="ks"><option value="">All sectors</option>${secs.map((x) => `<option ${x === st.sec ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
         <select id="kd">${[7, 30, 90, 120].map((d) => `<option value="${d}" ${d === st.days ? "selected" : ""}>Last ${d} days</option>`).join("")}</select>

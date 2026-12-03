@@ -12,6 +12,7 @@ thread with dated evidence. Only the evidence given can be used.
 
   data/highlights.json  {"days": {date: [items]}, "at": ...}  (30 days kept: each item knows how many days running
   it has been on the list - a thread that keeps building is itself a signal)
+                        "log": {id: thread}  kept for good - see update_log
 """
 import datetime as dt
 import json
@@ -25,6 +26,7 @@ FILE = C.DATA / "highlights.json"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 WINDOW = 45
 KEEP_DAYS = 30
+LOG_MAX = 600  # threads kept in the permanent log (the ones last on the list longest ago go first)
 
 
 def load():
@@ -474,10 +476,165 @@ def parse(text, cands, ahead=()):
     return items[:10]
 
 
+# ============================================================================ the permanent log
+
+def _stage(st):
+    return (st or "").split(" - ")[0].split(" – ")[0].strip(" .:").lower()[:20]
+
+
+def _match(log, it):
+    if it["key"] in log:
+        return it["key"]
+    n = C.norm(it["name"])
+    return next((k for k, e in log.items() if C.norm(e["name"]) == n), None)
+
+
+def _cos_of(it, by_norm):
+    """The thread's companies, with their BSE codes where known."""
+    cos = [c for c in (it.get("cos") or []) if C.norm(c) and c.strip().lower().strip(".") not in ("-", "->", "none", "n/a", "na", "nil", "—")]
+    names = [it["name"]] if it["key"].isdigit() or not cos else cos  # early lists filed one company as an "industry"
+    out, seen = [], set()
+    for nm in names:
+        code = it["key"] if it["key"].isdigit() else by_norm.get(C.norm(nm))
+        if not code:
+            code = next((c for n, c in by_norm.items() if n and len(n) > 5 and (n.startswith(C.norm(nm)) or C.norm(nm).startswith(n))), None)
+        k = code or "n:" + C.norm(nm)
+        if k not in seen:
+            seen.add(k)
+            out.append({"code": code, "name": nm})
+    return out[:8]
+
+
+def update_log(d, today=None):
+    """Every thread the top 10 has ever picked, kept for good: when it was first identified and how (headline, stage,
+    direction, the price then), every change while on the list, the triggers it waited for, and - after it leaves the
+    list - what happened since (new timeline events for its companies, the price since). No AI: a few Yahoo prices."""
+    import timeline as TL
+    today = today or today_ist()
+    log = d.setdefault("log", {})
+    tl = TL.load()
+    by_norm = {C.norm(n): c for c, n in (tl.get("names") or {}).items()}
+    for day in sorted(d["days"]):
+        if day < d.get("log_day", ""):
+            continue
+        for it in d["days"][day]:
+            k = _match(log, it) or it["key"]
+            e = log.get(k)
+            st = _stage(it.get("stage"))
+            if not e:
+                e = log[k] = {"id": k, "name": it["name"], "sector": it.get("sector", ""), "first": day, "dir0": it["dir"],
+                              "head0": it.get("head", ""), "stage0": st, "move0": it.get("move"), "days_on": 0, "last_on": "",
+                              "hist": [], "thread": [], "cos": _cos_of(it, by_norm)}
+            if e["last_on"] != day:
+                e["days_on"] += 1
+                e["last_on"] = day
+            e.update(dir=it["dir"], head=it.get("head", ""), stage=st, next=it.get("confirm", ""), risk=it.get("risk", ""),
+                     cooking=it.get("cooking", ""))
+            last = e["hist"][-1] if e["hist"] else {}
+            if (last.get("stage"), last.get("dir"), last.get("head")) != (st, it["dir"], it.get("head", "")) and day >= last.get("d", ""):
+                if last.get("d") == day:
+                    e["hist"].pop()
+                e["hist"].append({"d": day, "stage": st, "dir": it["dir"], "head": it.get("head", ""), "next": it.get("confirm", "")})
+                e["hist"] = e["hist"][-20:]
+            for ln in it.get("thread", []):
+                if ln not in e["thread"]:
+                    e["thread"].append(ln)
+            e["thread"] = sorted(e["thread"])[-30:]
+            for c in _cos_of(it, by_norm):
+                if all((c["code"] or c["name"]) != (x["code"] or x["name"]) for x in e["cos"]) and len(e["cos"]) < 10:
+                    e["cos"].append(c)
+    latest = max(d["days"], default="")
+    d["log_day"] = latest
+    for e in log.values():
+        e["on"] = e["last_on"] == latest
+    # what happened since it was first identified: the companies' new timeline events
+    cos_tl = tl.get("companies") or {}
+    for e in log.values():
+        ev = []
+        for c in e["cos"]:
+            for x in cos_tl.get(c["code"] or ("n:" + C.norm(c["name"])), []):
+                if x.get("d", "") > e["first"]:
+                    ev.append({"d": x["d"], "k": x.get("k", ""), "t": x.get("t", "")[:220], "co": c["name"]})
+        e["since"] = sorted(ev, key=lambda x: x["d"], reverse=True)[:15]
+    if len(log) > LOG_MAX:
+        for k in sorted(log, key=lambda k: log[k]["last_on"])[:len(log) - LOG_MAX]:
+            del log[k]
+    if d.get("log_px") != today:
+        try:
+            _log_prices(d, today)
+            d["log_px"] = today
+        except Exception as e:
+            say(f"  (developments log prices skipped: {e})")
+
+
+def _log_prices(d, today):
+    """The price when each thread was first identified and now (Yahoo daily closes), and the Nifty over the same span."""
+    import requests
+    from backstory import find_symbol
+    sess = requests.Session()
+    sess.headers["User-Agent"] = "Mozilla/5.0"
+    syms, cache = d.setdefault("sym", {}), {}
+
+    def series(sym):
+        if sym not in cache:
+            out = {}
+            try:
+                j = sess.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}", params={"range": "2y", "interval": "1d"},
+                             timeout=15).json()["chart"]["result"][0]
+                for t, c in zip(j["timestamp"], j["indicators"]["quote"][0]["close"]):
+                    if c:
+                        out[dt.datetime.fromtimestamp(t, IST).date().isoformat()] = round(c, 2)
+            except Exception:
+                pass
+            cache[sym] = out
+            time.sleep(0.3)
+        return cache[sym]
+
+    def on(sr, day):
+        ks = [k for k in sr if k <= day]
+        return sr[max(ks)] if ks else None
+
+    nifty = series("^NSEI")
+    cutoff = (dt.date.fromisoformat(today) - dt.timedelta(days=400)).isoformat()
+    n = 0
+    for e in d["log"].values():
+        if e["last_on"] < cutoff:
+            continue
+        rows = []
+        for c in e["cos"]:
+            code = c.get("code")
+            if not code or not code.isdigit():
+                continue
+            if code not in syms:
+                try:
+                    syms[code] = find_symbol(sess, c["name"], code)
+                except Exception:
+                    syms[code] = None
+            sr = series(syms[code]) if syms.get(code) else {}
+            p0, p1 = on(sr, e["first"]), (sr[max(sr)] if sr else None)
+            if p0 and p1:
+                c["p0"], c["p1"] = p0, p1
+                c["chg"] = round(100 * (p1 / p0 - 1), 1)
+                rows.append(c["chg"])
+                n += 1
+        n0, n1 = on(nifty, e["first"]), (nifty[max(nifty)] if nifty else None)
+        e["chg"] = round(sum(rows) / len(rows), 1) if rows else None
+        e["nifty"] = round(100 * (n1 / n0 - 1), 1) if n0 and n1 else None
+        e["rel"] = round(e["chg"] - e["nifty"], 1) if e["chg"] is not None and e["nifty"] is not None else None
+        e["px_day"] = today
+    say(f"  developments log: {len(d['log'])} threads, prices for {n} companies")
+
+
 def step(lib=None, force=False):
     d = load()
     day = today_ist()
     if d["days"].get(day) and not force and all("stage" in i for i in d["days"][day]) and (d.get("short") or {}).get(day):
+        if d.get("log_px") != day:  # the permanent log: once a day even when the list itself is done
+            try:
+                update_log(d, day)
+                FILE.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+            except Exception as e:
+                say(f"  (developments log not updated: {e})")
         return  # (a list from before the forward-looking version is redone once)
     lib = lib or C.load_lib()
     cands = candidates(lib, limit=60)
@@ -534,6 +691,10 @@ def step(lib=None, force=False):
     d["cal"] = {k: v for k, v in d["cal"].items() if k >= (dt.date.fromisoformat(day) - dt.timedelta(days=KEEP_DAYS)).isoformat()}
     d["at"] = dt.datetime.now(IST).isoformat(timespec="minutes")
     d["model"] = ai.model
+    try:  # before the 30-day trim: the permanent log keeps every thread
+        update_log(d, day)
+    except Exception as e:
+        say(f"  (developments log not updated: {e})")
     d["days"] = {k: v for k, v in d["days"].items() if k >= (dt.date.fromisoformat(day) - dt.timedelta(days=KEEP_DAYS)).isoformat()}
     FILE.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
     say(f"  top developments: {len(items)} written ({ai.model})")

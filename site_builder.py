@@ -528,6 +528,16 @@ def build(quiet=False):
                                                    encoding="utf-8")
         (data / "hlindex.js").write_text(_js("DESK_HLIDX", None, {"days": sorted(H["days"]), "at": H.get("at", ""),
                                                                   "model": H.get("model", "")}), encoding="utf-8")
+        # the permanent developments log (Trackers > Developments): every thread ever picked, newest first
+        if not H.get("log"):
+            try:
+                HL.update_log(H)
+            except Exception as e:
+                print(f"  (developments log not built: {e})")
+        lg = sorted((H.get("log") or {}).values(), key=lambda e: (e["first"], e["last_on"]), reverse=True)
+        canon(lg, name="name")
+        (data / "hllog.js").write_text(_js("DESK_HLLOG", None, {"at": H.get("at", ""), "latest": max(H["days"], default=""), "items": lg}),
+                                       encoding="utf-8")
     except Exception as e:
         print(f"  (top developments not built: {e})")
     import backstory as BS
