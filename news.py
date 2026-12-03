@@ -151,7 +151,11 @@ def settings():
             "google": n.get("google_news", "yes").strip().lower() in ("yes", "true", "1", "on"),
             "hours": int(n.get("hours", "24") or 24),
             "watch": lst("watchlist", ""),
-            "min_stories": int(n.get("min_stories_for_digest", "3") or 3)}
+            "min_stories": int(n.get("min_stories_for_digest", "3") or 3),
+            # outlets kept out of a tab ("Tab: outlet, outlet; Tab: outlet") - e.g. ones that re-date old pages
+            "block": {t.strip().lower(): [x.strip().lower() for x in srcs.split(",") if x.strip()]
+                      for t, _, srcs in (part.partition(":") for part in n.get("block_sources", "Sports: DD News, DD India").split(";"))
+                      if t.strip() and srcs.strip()}}
 
 
 def google_feeds(tab=None):
@@ -291,6 +295,20 @@ def parse(content, feed):
     return out
 
 
+def keep(a, seen, now, since):
+    """Is this article new? Undated ones count from when first seen. A page seen before keeps its first date even if
+    the feed now shows a newer one - some sites (and Google News) re-date old articles, which then pass as today's."""
+    keys = [a["link"] or a["title"]]  # the link: a headline alone can repeat for genuinely new pieces ("Stocks to watch today")
+    firsts = [dt.datetime.fromisoformat(seen[k]) for k in keys if k in seen]
+    if a["when"] is None:
+        a["when"] = min(firsts) if firsts else now
+    elif firsts and min(firsts) < a["when"]:
+        a["when"] = min(firsts)
+    for k in keys:
+        seen.setdefault(k, a["when"].isoformat())
+    return since <= a["when"] <= now + dt.timedelta(hours=2)
+
+
 def collect(feeds, hours):
     """Fetch all feeds in parallel; keep articles from the last `hours`."""
     now = dt.datetime.now(dt.timezone.utc)
@@ -315,12 +333,7 @@ def collect(feeds, hours):
             if not items:
                 failed.append({"name": f["name"], "folder": f["folder"], "error": "empty feed"})
             for a in items:
-                key = a["link"] or a["title"]
-                if a["when"] is None:  # undated: treat as published when first seen
-                    first = seen.get(key)
-                    a["when"] = dt.datetime.fromisoformat(first) if first else now
-                seen.setdefault(key, a["when"].isoformat())
-                if since <= a["when"] <= now + dt.timedelta(hours=2):
+                if keep(a, seen, now, since):
                     articles.append(a)
     say("")
     blocked = [f for f in failed if f["error"].startswith(("HTTP 403", "HTTP 429", "HTTP 503"))]
@@ -345,12 +358,7 @@ def collect(feeds, hours):
             failed.remove(fb)
             rescued += 1
             for a in items:
-                key = a["link"] or a["title"]
-                if a["when"] is None:
-                    first = seen.get(key)
-                    a["when"] = dt.datetime.fromisoformat(first) if first else now
-                seen.setdefault(key, a["when"].isoformat())
-                if since <= a["when"] <= now + dt.timedelta(hours=2):
+                if keep(a, seen, now, since):
                     articles.append(a)
         say(f"  rescued {rescued} of {len(blocked)}")
     cutoff = (now - dt.timedelta(days=10)).isoformat()
@@ -1033,10 +1041,14 @@ ignore every story about other sports.
 
 Write in Markdown, using ONLY these stories. Put the ids after each point, like [12] or [12, 40].
 Merge duplicates (live-score updates of the same match are one item). India first.
+Old news is the main risk: some outlets re-publish months-old match reports with a new date. Report a result only if
+the story reads as a match that has just finished. When stories about the same series or team disagree (a different
+opponent, an earlier match, a series already decided), keep the latest one and drop the other. A result that only one
+outlet reports and that no other story supports is probably old - leave it out. When in doubt, leave it out.
 
 **In one line:** <the biggest cricket story today>
 ### Results & scores
-(bullets: match, result, standout performance - only what the stories state)
+(bullets: match, result, standout performance - only what the stories state, only matches just played)
 ### The big stories
 (3-6 bullets: selection, injuries, records, controversies, IPL/WPL auctions and transfers)
 ### Coming up
@@ -1134,6 +1146,13 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset, backup=None):
         return {"name": tab, "html": "", "one": "", "stories": [], "stats": {"feeds": 0}}
     say(f"\n{tab} tab: reading {len(feeds)} feeds ...")
     articles, failed = collect(feeds, conf["hours"])
+    block = conf.get("block", {}).get(tab.lower(), [])
+    if block:
+        before = len(articles)
+        articles = [a for a in articles if not any(b in (a.get("source") or "").lower() or b.replace(" ", "") in (a.get("link") or "").lower()
+                                                   for b in block)]
+        if before != len(articles):
+            say(f"  left out {before - len(articles)} articles from {', '.join(block)}")
     stories = group(articles)
     for i, s in enumerate(stories, 1):
         s["id"] = offset + i
@@ -1152,8 +1171,15 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset, backup=None):
     def earlier():
         # the earlier write-up, with its [ids] pointed at today's numbering (stories gone since lose their link)
         remap = {old: next((s["id"] for s in top if s["key"] == k), None) for old, k in prev.get("idmap", {}).items()}
-        return re.sub(r"\[(\d+(?:\s*,\s*\d+)*)\]", lambda m: "[" + ", ".join(
-            str(remap[n]) for n in re.findall(r"\d+", m.group(1)) if remap.get(n)) + "]", prev["text"]).replace("[]", "")
+        out = []
+        for line in prev["text"].splitlines():  # a point whose stories have all left the last 24 hours is dropped
+            had = bool(re.search(r"\[\d", line))
+            new = re.sub(r"\[(\d+(?:\s*,\s*\d+)*)\]", lambda m: "[" + ", ".join(
+                str(remap[n]) for n in re.findall(r"\d+", m.group(1)) if remap.get(n)) + "]", line).replace("[]", "")
+            if had and not re.search(r"\[\d", new) and new.lstrip().startswith(("- ", "* ")):
+                continue
+            out.append(new)
+        return "\n".join(out)
 
     if prev and (not is_tech or prev.get("v") == TECH_V) and len(set(keys) - set(prev["keys"])) < max(8, 0.25 * len(keys)):
         text = earlier()
