@@ -1054,6 +1054,8 @@ outlet reports and that no other story supports is probably old - leave it out. 
 ### Coming up
 (bullets: matches or series in the next few days mentioned in the stories. Skip if none.)
 
+Leave out any section that has nothing - never write a line saying nothing was found.
+
 STORIES:
 """
 
@@ -1078,17 +1080,21 @@ finance news - another page covers that.
 ### Open source & free tools
 (bullets: what the tool does, what paid software it can replace, platform. Skip if none.)
 ### Mini PCs
-(he plans to buy a mini PC: every mini PC launch, review, comparison and deal available in India - model, processor,
-RAM / storage, ports, price in Rs, where to buy, and the review verdict. Skip if none.)
+(he plans to buy a mini PC, so cover EVERY mini PC story here - launches, reviews, comparisons, "best mini PCs" lists,
+deals - worldwide, not only India: model, processor, RAM / storage, ports, the review verdict, and the price as stated:
+rupees and where to buy in India when given, otherwise the dollar / euro price marked "(India price not announced)".
+For a "best of" list, name its top picks. This is the one section where non-Indian prices are wanted.)
 ### Deals & price cuts in India
 (bullets, rupee prices only. Skip if none.)
 ### Also worth knowing
 (2-3 bullets: the biggest global tech stories)
 
+Leave out any section that has nothing - never write a line saying nothing was found.
+
 STORIES:
 """
 
-TECH_V = "tech-v3"
+TECH_V = "tech-v4"  # bump when the Tech prompt changes: the cached write-up is redone
 MINIPC = (r"(?i)mini[- ]?pcs?\b|\bnuc\b|beelink|minisforum|geekom|gmktec|acemagic|asus nuc|mac mini|chuwi|trigkey|"
           r"\bnipogi|blackview mp|lenovo thinkcentre (tiny|neo 50q)|hp (elite|pro) ?mini|dell optiplex micro|"
           r"raspberry pi \d|orange pi|\bn100\b|\bn150\b|\bn305\b")
