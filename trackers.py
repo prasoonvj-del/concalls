@@ -464,7 +464,7 @@ _SYN = [(r"cash reserve (ratio|floor|requirement)?|\bcrr\b", " crr "), (r"statut
         (r"goods and services tax|\bgst\b", " gst "), (r"repo rate|policy rate|interest rate decision", " repo "),
         (r"pre-?ipo|unlisted (companies|shares)", " preipo "), (r"(fd|deposit) ratings?", " fdrating ")]
 _KEY = {"crr", "slr", "iuc", "repo", "preipo", "fdrating"}
-POL_SKIP_BODY = re.compile(r"(?i)high court|cestat|tribunal|nclt|nclat|itat|\bus govt|united states|japan|china|uk govt|"
+POL_SKIP_BODY = re.compile(r"(?i)high court|\bhc\b|cestat|gstat|tribunal|nclt|nclat|itat|\baar\b|aaar|appellate|\bus govt|united states|japan|china|uk govt|"
                            r"\bus\b|european|consumer (forum|commission)|\bpolice\b")
 POL_STATE = re.compile(r"(?i)\b(andhra|arunachal|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal|jharkhand|karnataka|"
                        r"kerala|madhya|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil|"

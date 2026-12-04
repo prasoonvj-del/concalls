@@ -598,6 +598,14 @@ def build(quiet=False):
     arch = json.loads(arch_path.read_text(encoding="utf-8")) if arch_path.exists() else []
     (data / "newsarchive.js").write_text(_js("DESK_NEWSARCH", None, arch), encoding="utf-8")
     (data / "trackers.js").write_text(_js("DESK_TRACK", None, track), encoding="utf-8")
+    # Today's "Week ahead" needs only this (~150 KB instead of the 3 MB trackers file)
+    T0 = track["trackers"]
+    wa = {k: T0.get(k) for k in ("agenda", "calendar", "updated", "events_clean", "policy_clean") if T0.get(k)}
+    if not wa.get("events_clean"):
+        wa["events"] = T0.get("events") or []
+    if not wa.get("policy_clean"):
+        wa["policy"] = T0.get("policy") or []
+    (data / "weekahead.js").write_text(_js("DESK_WA", None, {"trackers": wa}), encoding="utf-8")
     try:  # market cap and ratios by BSE code, for the company page's peer table
         import fundamentals
         keep = ("mcap", "pe", "pb", "roe", "fy", "rev", "rev_g", "rev_cagr3", "np", "np_g", "np_cagr3", "opm_fy", "npm_fy", "icr",
@@ -673,7 +681,7 @@ def build(quiet=False):
     js = js.replace('const BUILD = ""', 'const BUILD = "' + stamp + '"')
     (data / "build.js").write_text(f'window.DESK_BUILD_NOW = "{stamp}";', encoding="utf-8")
     for f in ("concalls", "readacross", "newsarchive", "directory", "search", "tlindex", "bsindex", "conews",
-              "trackers", "presentations", "segments", "valuechain", "health"):
+              "trackers", "presentations", "segments", "valuechain", "health", "weekahead"):
         js = js.replace(f'loadScript("data/{f}.js")', f'loadScript("data/{f}.js?v={vh("data/" + f + ".js")}")')
     for f in ("cctext", "reads", "global", "hlindex"):
         js = js.replace(f'"data/{f}.js" + CCV', f'"data/{f}.js?v={vh("data/" + f + ".js")}"')

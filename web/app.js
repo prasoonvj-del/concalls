@@ -24,7 +24,7 @@
 
   /* ------------------------------------------------------------ data */
   // a file that never arrives (a stalled connection, a VPN) must not leave the page on "Loading..." for ever
-  function loadScript(src, ms = 25000) {
+  function loadScript(src, ms = 45000) {
     return new Promise((res, rej) => {
       const s = document.createElement("script");
       const t = setTimeout(() => { s.remove(); rej(new Error("Timed out loading " + src)); }, ms);
@@ -338,6 +338,24 @@
         n += 1; a.dataset.n = n; a.textContent = n;
         const st = byId[String(a.dataset.id)];
         if (st) a.title = st.title;
+      });
+      // more than 3 story links in a row fold into one "15 stories" chip (tap to open), so the sentence reads first
+      const runs = []; let run = [];
+      blk.querySelectorAll(":scope > a.r, :scope > * > a.r").forEach((a) => {
+        const prev = run[run.length - 1];
+        let adj = !!prev;
+        if (prev) { for (let x = prev.nextSibling; x && x !== a; x = x.nextSibling) if (x.nodeType !== 3 || /\S/.test(x.textContent.replace(/[,;]/g, ""))) { adj = false; break; } if (prev.parentNode !== a.parentNode) adj = false; }
+        if (!adj) { if (run.length) runs.push(run); run = []; }
+        run.push(a);
+      });
+      if (run.length) runs.push(run);
+      runs.filter((r) => r.length > 3 && !r[0].closest(".rgrp")).forEach((r) => {
+        const g = document.createElement("span"); g.className = "rgrp";
+        const btn = document.createElement("a"); btn.className = "rgb"; btn.tabIndex = 0; btn.textContent = r.length + " stories";
+        btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); g.classList.toggle("open"); };
+        const box = document.createElement("span"); box.className = "rgl";
+        r[0].before(g); g.append(btn, box);
+        r.forEach((a) => { const sp = a.previousSibling; if (sp && sp.nodeType === 3 && !/\S/.test(sp.textContent.replace(/[,;]/g, ""))) sp.remove(); box.append(a); });
       });
     });
   }
@@ -734,6 +752,19 @@
   };
   const pctCls = (v) => (v == null ? "m" : v >= 0 ? "up" : "dn");
   const PAL = ["--s1", "--s2", "--s3", "--s4", "--s5"];
+  const fixLinks = (T, keys) => keys.forEach((k) => (T[k] || []).forEach((r) => {
+    if (r.link && r.link.startsWith("g:")) r.link = "https://news.google.com/rss/articles/" + r.link.slice(2) + "?oc=5";
+    else if (r.link && /^[\w-]+\.pdf$/i.test(r.link)) r.link = "https://www.bseindia.com/xml-data/corpfiling/AttachLive/" + r.link;
+  }));
+  // Today's Week ahead: a small file of its own, so the front page doesn't wait for the whole trackers file
+  async function getWA() {
+    if (window.DESK_TRACK) return window.DESK_TRACK;
+    if (!window.DESK_WA) {
+      try { await loadScript("data/weekahead.js"); fixLinks(window.DESK_WA.trackers || {}, ["events", "events_clean", "policy", "policy_clean"]); }
+      catch (e) { return getTrack(); }
+    }
+    return window.DESK_WA;
+  }
   async function getTrack() {
     if (!window.DESK_TRACK) {
       try { await loadScript("data/trackers.js"); } catch (e) { window.DESK_TRACK = { trackers: {}, markets: { series: [] }, weekly: { reviews: [] } }; }
@@ -1068,7 +1099,12 @@
     if (!IDX.briefs.length) { view.innerHTML = empty("No news brief yet - it appears here after the first morning run."); return; }
     date = date || latest();
     // everything the page needs, fetched together rather than one after another
-    const [b, hl, gl, rds] = await Promise.all([getBrief(date), hlFor(date), globalData(), readsData()]);
+    const [b, hl, gl] = await Promise.all([getBrief(date), hlFor(date), globalData()]);
+    if (window.DESK_READS === undefined) readsData().then(() => {  // 1 MB of saved reads: fill the card when it lands
+      const d = view.querySelector("#deepbox");
+      if (d && current === date) d.outerHTML = deepCard(deepOf(window.DESK_READS || []));
+    });
+    const rds = window.DESK_READS || [];
     current = date; currentBrief = b;
     const st = b.stats;
     const pos = b.sections.reduce((a, s) => a + s.pos, 0), neg = b.sections.reduce((a, s) => a + s.neg, 0);
@@ -1080,7 +1116,8 @@
     const byId = Object.fromEntries(b.stories.map((s) => [s.id, s]));
     const top = (b.top || []).filter((t) => byId[t.id]);
     const wk = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
-    const deep = rds.filter((v) => v.d >= wk && v.r >= 4).sort((a, b) => b.r - a.r || (a.d < b.d ? 1 : -1)).slice(0, 6);
+    const deepOf = (xs) => xs.filter((v) => v.d >= wk && v.r >= 4).sort((a, b) => b.r - a.r || (a.d < b.d ? 1 : -1)).slice(0, 6);
+    const deep = deepOf(rds);
     view.innerHTML = `
       <h1>Morning brief</h1>
       <div class="sub">${esc(b.label)} · last ${b.hours}h · ${fmt(st.articles)} articles from ${plural(st.sources, "source")} → ${plural(st.relevant, "market story")} · built ${esc(b.built.slice(11, 16))}</div>
@@ -1102,7 +1139,7 @@
       <div id="wah"></div>
       ${globalCard(gl, b, byId)}
       ${hl ? hlCard(hl) : ""}
-      ${deepCard(deep)}
+      ${window.DESK_READS === undefined ? `<div id="deepbox"></div>` : deepCard(deep)}
       ${wl.length ? `<div class="card"><h2>Your watchlist <span class="m">${esc(wl.join(", "))}</span></h2>${
         wlStories.length ? `<div id="wlf"></div>` : `<div class="m">No news on your watchlist in this brief.</div>`}</div>` : ""}
       <div class="tiles">
@@ -1123,8 +1160,11 @@
     if ($("#wlf")) storyFeed($("#wlf"), wlStories, { page: 6, ph: "Search watchlist news" });
     clampBlock($("#topx"), 1100, "explained");
     view.querySelectorAll(".xs .cx").forEach((p) => { p.onclick = () => p.classList.toggle("open"); });
-    loadCtx().then(() => {
-      if ($("#wah")) renderWeekAhead($("#wah"), (hl && hl.cal) || []);
+    getWA().then((W) => { const w = view.querySelector("#wah"); if (w && current === date) renderWeekAhead(w, (hl && hl.cal) || [], W); });
+    // company context lines need every concall, deck and tracker (5 MB): fetched once the page is on screen
+    const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 1500));
+    idle(() => loadCtx().then(() => {
+      if (current !== date || !view.querySelector("#wah")) return;  // the reader has moved on
       view.querySelectorAll(".ctxs").forEach((d) => { d.innerHTML = JSON.parse(d.dataset.cos).map(ctxLine).join(""); });
       // "Stocks in focus": company names open the company page, with the tone of their last concall
       const bp = $("#bigp");
@@ -1137,7 +1177,7 @@
         td.innerHTML = `<a href="#companies/${encodeURIComponent(x ? x.name : name)}">${esc(name)}</a>` +
           (x && x.call && x.call.tone ? `<div><span class="tone ${esc(x.call.tone)}" title="Tone of the last concall (${esc(x.call.quarter)})">concall: ${esc(x.call.tone)}</span></div>` : "");
       });
-    });
+    }).catch(() => {}));
 
     const moodRows = b.sections.slice(0, 14).map((s) => ({ label: s.cat, pos: s.pos, neg: s.neg, neu: s.neu, total: s.ids.length,
       onclick: () => go("#sectors/" + encodeURIComponent(s.cat)) }));
@@ -1988,8 +2028,8 @@
   }
 
   /** Week ahead: what can move Indian stocks in the next two weeks (shown on Today). */
-  function renderWeekAhead(host, upc = []) {
-    const T = (window.DESK_TRACK || {}).trackers || {};
+  function renderWeekAhead(host, upc = [], src) {
+    const T = (src || window.DESK_TRACK || window.DESK_WA || {}).trackers || {};
     const today = new Date().toISOString().slice(0, 10);
     const ahead = new Date(); ahead.setDate(ahead.getDate() + 14);
     const aheadS = ahead.toISOString().slice(0, 10);
@@ -2843,7 +2883,23 @@
   }
 
   /* ------------------------------------------------------------ router */
-  async function route() {
+  // One page load at a time: a tap while a page is still loading is remembered and done next (the newest wins), so
+  // a slow load can never finish on top of the page you moved to.
+  let routing = null, routeAgain = false;
+  function route() {
+    if (routing) { routeAgain = true; markTab(); return routing; }
+    routing = (async () => {
+      try { do { routeAgain = false; await routeOnce(); } while (routeAgain); } finally { routing = null; }
+    })();
+    return routing;
+  }
+  function markTab() {
+    const h = decodeURIComponent(location.hash.slice(1)) || "today";
+    const [tab, ...rest] = h.split("/");
+    const key = tab === "tab" ? "tab-" + rest.join("/") : tab === "presentations" ? "concalls" : ["watchlist", "search", "notes"].includes(tab) ? "mydesk" : tab;
+    document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === key));
+  }
+  async function routeOnce() {
     hideTip(); pop.hidden = true; redraws.length = 0;
     const h = decodeURIComponent(location.hash.slice(1)) || "today";
     const [tab, ...rest] = h.split("/");
@@ -2877,9 +2933,12 @@
       else if (tab === "mydesk") { location.replace("#" + store.get("mydesk", "watchlist")); return; }
       else await pageToday(null);
     } catch (e) {
+      if (routeAgain) return;  // you've already moved on: that page is drawn next, no error to show
+      console.error(e);
       view.innerHTML = empty("Something went wrong loading this page: " + esc(e.message)
         + ` <button class="btn" onclick="location.href=location.pathname+'?r='+Date.now()+location.hash">Reload fresh</button>`);
     }
+    if (routeAgain) return;
     fillDecks(view);
     numberRefs(view);
     tidyText(view);

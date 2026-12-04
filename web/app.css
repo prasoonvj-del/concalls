@@ -574,3 +574,7 @@ details.tk-ch[open]>summary{margin-bottom:8px}
 .dv-b ul{margin:2px 0;padding-left:18px}
 @media (max-width:620px){.dv-s,.dv-b{margin-left:0}.dv-p{margin-left:0}}
 .dv .pos{color:var(--pos)}.dv .neg{color:var(--neg)}
+
+/* folded story references: "15 stories" chip, tap to show the numbers */
+.rgrp{white-space:nowrap}.rgb{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;margin-left:3px;border-radius:9px;background:var(--chip,#e8f3ef);color:var(--accent,#2d8f7b);cursor:pointer;font-weight:600;vertical-align:1px}
+.rgrp .rgl{display:none}.rgrp.open .rgl{display:inline;white-space:normal}.rgrp.open .rgb{opacity:.6}
