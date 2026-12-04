@@ -133,6 +133,17 @@ jobs:
           if [ "${{ needs.gate.outputs.mode }}" = "story-only" ]; then MODE=--story-only; fi
           python daily.py $MODE 2>&1 | tee data/last_run.log
 
+      - name: Check the website in a real browser (errors, speed, file sizes - tools/site_check.py)
+        id: check
+        if: always()
+        timeout-minutes: 8
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install -q playwright==1.* && python -m playwright install --with-deps chromium > /dev/null 2>&1
+          python tools/site_check.py
+
       - name: Save data (one commit, replaced each run - the repository doesn't grow)
         if: always()
         run: |
@@ -153,15 +164,15 @@ jobs:
         run: python site_builder.py --quiet --no-open
 
       - uses: actions/configure-pages@v5
-        if: always()
+        if: always() && steps.check.outputs.publish != 'no'
 
       - uses: actions/upload-pages-artifact@v3
-        if: always()
+        if: always() && steps.check.outputs.publish != 'no'
         with:
           path: public
 
       - id: deploy
-        if: always()
+        if: always() && steps.check.outputs.publish != 'no'
         continue-on-error: true   # another start may still be publishing - wait and try once more
         uses: actions/deploy-pages@v4
 

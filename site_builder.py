@@ -482,6 +482,12 @@ def build(quiet=False):
         C.say(f"  (business mix not added: {e})")
     try:  # system status: one line per update
         H = json.loads((C.DATA / "health.json").read_text(encoding="utf-8")) if (C.DATA / "health.json").exists() else {"runs": []}
+        try:  # the website self-check after each update (tools/site_check.py)
+            sc = json.loads((C.DATA / "sitecheck.json").read_text(encoding="utf-8")) if (C.DATA / "sitecheck.json").exists() else []
+            H["site"] = sc[-1] if sc else None
+            H["site_hist"] = [[x["at"], (x.get("front") or {}).get("brief_s"), len(x.get("problems", []))] for x in sc[-14:]]
+        except Exception as e:
+            C.say(f"  (site check not added: {e})")
         try:  # which AI model does which job, and the monthly model check (models.py)
             M = json.loads((C.DATA / "models.json").read_text(encoding="utf-8")) if (C.DATA / "models.json").exists() else {}
             H["models"] = {"roles": {r: {"use": [list(x) for x in C.role(r)], **{k: v for k, v in (M.get("roles", {}).get(r) or {}).items()

@@ -25,6 +25,7 @@ A free, automatic research site: https://prasoonvj-del.github.io/concalls/
 | `site_builder.py` | Turns `data/*.json` into `public/` (fingerprinted files) |
 | `web/app.js`, `web/app.css`, `web/index.html` | The site (plain JS, no build step) |
 | `models.py` | Which free model does which job; the monthly model check and the daily "still offered?" check |
+| `tools/site_check.py` | After every update: the site in a real browser - errors, speed, file sizes; blocks a broken front page |
 | `tools/` | One-off tests and trials, run on GitHub by `.github/workflows/scout.yml` (by hand) |
 
 ## Which AI does what (all free allowances; tested 29 Nov 2026)
@@ -59,6 +60,15 @@ Keys are GitHub secrets: GEMINI, GROQ, NVIDIA, OPENROUTER, MISTRAL, TAVILY (`*_A
    the owner it works. Look at the page on desktop and tablet sizes.
 6. **Commits.** Small, with a plain-English first line. Don't commit secrets. Don't add GitHub Actions minutes-hungry
    workflows beyond what exists.
+
+7. **Speed.** The front page must load only what it shows first (today's brief, small index files); anything bigger
+   loads after the page is on screen. Each page needs its own small file rather than a big shared one (Week ahead:
+   `weekahead.js`, not the 3 MB `trackers.js`). Data files grow every day, so every update runs
+   `tools/site_check.py`: a real browser at tablet size on a slow connection checks the 10 main pages for errors and
+   times the front page against budgets (brief <= 6 s, <= 900 KB before it shows, files <= 1.5 MB compressed). If the
+   front page is broken the build is not published (yesterday's site stays). A budget broken 3 updates running opens
+   one GitHub issue. Results: More -> System status -> Website check. Page loads run one at a time (`route()`), so a
+   slow page can never draw over the one you moved to.
 
 ## When something breaks
 - GitHub emails the owner when an update fails. The site's **More → System status** page shows each update's time,

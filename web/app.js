@@ -2547,6 +2547,24 @@
   }
 
   /** System status: is Market Desk updating on time, which free AIs answered or ran out, what broke. */
+  /** The website self-check after each update (tools/site_check.py): errors, speed, file sizes. */
+  function siteCard(H) {
+    const x = H.site;
+    if (!x) return "";
+    const f = x.front || {}, pages = Object.entries(x.pages || {});
+    const okN = pages.filter(([, v]) => v.ok).length;
+    const hist = (H.site_hist || []).filter((r) => r[1] != null);
+    return `<div class="card"><h2>Website check <span class="m">after every update, in a real browser at tablet size on a slow (3 Mbps) connection · ${esc(x.at)}</span></h2>
+      <div class="tiles">
+        <div class="tile"><div class="v ${f.brief_s && f.brief_s <= 6 ? "up" : "dn"}">${f.brief_s ?? "–"}s</div><div class="k">until the morning brief shows</div></div>
+        <div class="tile"><div class="v">${f.wah_s ?? "–"}s</div><div class="k">until Week ahead shows</div></div>
+        <div class="tile"><div class="v">${f.first_kb ?? "–"} KB</div><div class="k">downloaded before the brief shows</div></div>
+        <div class="tile"><div class="v ${okN === pages.length ? "up" : "dn"}">${okN}/${pages.length}</div><div class="k">main pages open without errors</div></div>
+      </div>
+      ${(x.problems || []).length ? `<div class="m" style="margin-top:8px"><b>Needs attention</b> (a GitHub issue is opened if it repeats in 3 updates):</div><ul class="list">${x.problems.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : `<div class="m" style="margin-top:8px">No problems found.</div>`}
+      ${hist.length > 1 ? `<div class="m">Brief time over the last ${hist.length} updates: ${hist.map((r) => `${r[1]}s`).join(" · ")}</div>` : ""}
+      <details><summary class="m" style="cursor:pointer">Biggest data files (compressed)</summary><div class="m">${(x.files || []).map(([n, kb]) => `${esc(n)} ${kb} KB`).join(" · ")}</div></details></div>`;
+  }
   /** Which free AI model does which job, and what the monthly model check found (models.py). */
   function modelsCard(M) {
     if (!M || !M.roles) return "";
@@ -2601,6 +2619,7 @@
       ${Object.keys(quota).length ? `<div class="card"><h2>When free allowances ran out <span class="m">last 7 days · the time it first happened</span></h2>
         <div class="tw"><table class="tt"><tr><th>AI</th>${last7.map((d) => `<th>${d.slice(5)}</th>`).join("")}</tr>
         ${Object.entries(quota).map(([k, q]) => `<tr><td>${esc(k)}</td>${last7.map((d) => `<td>${q[d] || "–"}</td>`).join("")}</tr>`).join("")}</table></div></div>` : ""}
+      ${siteCard(window.DESK_HEALTH || {})}
       ${modelsCard((window.DESK_HEALTH || {}).models)}
       ${errs.length ? `<div class="card"><h2>What failed recently</h2>${errs.slice(0, 12).map((e) => `<div class="m st-e">${esc(e)}</div>`).join("")}</div>` : ""}
       <div class="card"><h2>Recent updates <span class="m">${R.length} recorded</span></h2><div class="tw"><table class="tt">
