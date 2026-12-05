@@ -61,6 +61,13 @@ Keys are GitHub secrets: GEMINI, GROQ, NVIDIA, OPENROUTER, MISTRAL, TAVILY (`*_A
 6. **Commits.** Small, with a plain-English first line. Don't commit secrets. Don't add GitHub Actions minutes-hungry
    workflows beyond what exists.
 
+8. **Facts over fluency.** Every AI text must be traceable to its material, and the checks are code, not trust:
+   concall summaries - every figure must be in the transcript, units and results checked against BSE (`checks.py`);
+   news brief, sector briefs, Tech / Auto pages - every figure must be in the stories the point cites, else it is
+   marked on the page (`factcheck.py`, at site build; ~3% of figures on 5 Dec 2026); business sections - a second
+   model lists claims not in the research, figure claims are deleted (delete-only, rejected if any new number appears
+   or an unflagged sentence changes), the rest are shown as a warning (`backstory.remove_claims`). Prompts say: no
+   figures from memory. A new AI text needs the same: cite its material, check figures against it.
 7. **Speed.** The front page must load only what it shows first (today's brief, small index files); anything bigger
    loads after the page is on screen. Each page needs its own small file rather than a big shared one (Week ahead:
    `weekahead.js`, not the 3 MB `trackers.js`). Data files grow every day, so every update runs
