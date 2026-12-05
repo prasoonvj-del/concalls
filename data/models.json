@@ -1,0 +1,563 @@
+{
+ "roles": {
+  "writer": {
+   "use": [
+    [
+     "openrouter",
+     "nvidia/nemotron-3.5-lightning:free"
+    ],
+    [
+     "nvidia",
+     "nvidia/nemotron-3-ultra-550b-a55b"
+    ],
+    [
+     "openrouter",
+     "nvidia/nemotron-3-ultra-550b-a55b:free"
+    ]
+   ],
+   "since": "2026-12-02 09:59",
+   "why": "today's model didn't answer; newcomer passed the bar"
+  },
+  "storyteller": {
+   "use": [
+    [
+     "openrouter",
+     "nvidia/nemotron-3.5-lightning:free"
+    ],
+    [
+     "nvidia",
+     "minimaxai/minimax-m3.1-flash"
+    ]
+   ],
+   "since": "2026-12-02 09:59",
+   "why": "today's model didn't answer; newcomer passed the bar"
+  }
+ },
+ "tested": {
+  "sambanova|gpt-oss-120b": {
+   "date": "2026-12-02",
+   "sec": "sambanova",
+   "model": "gpt-oss-120b",
+   "pivots": {
+    "right": 0,
+    "of": 31,
+    "answered": 0,
+    "secs": 0.1,
+    "err": "AI error 402: A payment method is required. Add one at https://cloud.sambanova.ai/plans/billing to continue."
+   },
+   "verdict": {
+    "fast": "below the bar",
+    "writer": "below the bar",
+    "storyteller": "below the bar"
+   }
+  },
+  "nvidia|z-ai/glm-5.3-flash": {
+   "date": "2026-12-02",
+   "sec": "nvidia",
+   "model": "z-ai/glm-5.3-flash",
+   "pivots": {
+    "right": 0,
+    "of": 31,
+    "answered": 0,
+    "secs": 157.1,
+    "err": ""
+   },
+   "verdict": {
+    "fast": "below the bar",
+    "writer": "below the bar",
+    "storyteller": "below the bar"
+   }
+  },
+  "sambanova|GLM-5.3": {
+   "date": "2026-12-02",
+   "sec": "sambanova",
+   "model": "GLM-5.3",
+   "pivots": {
+    "right": 0,
+    "of": 31,
+    "answered": 0,
+    "secs": 0.9,
+    "err": "AI error 402: A payment method is required. Add one at https://cloud.sambanova.ai/plans/billing to continue."
+   },
+   "verdict": {
+    "fast": "below the bar",
+    "writer": "below the bar",
+    "storyteller": "below the bar"
+   }
+  },
+  "openrouter|google/gemma-4-31b-it:free": {
+   "date": "2026-12-02",
+   "sec": "openrouter",
+   "model": "google/gemma-4-31b-it:free",
+   "pivots": {
+    "right": 0,
+    "of": 31,
+    "answered": 0,
+    "secs": 722.2,
+    "err": "The AI kept failing - try again later."
+   },
+   "verdict": {
+    "fast": "below the bar",
+    "writer": "below the bar",
+    "storyteller": "below the bar"
+   }
+  },
+  "sambanova|gemma-4-31B-it": {
+   "date": "2026-12-02",
+   "sec": "sambanova",
+   "model": "gemma-4-31B-it",
+   "pivots": {
+    "right": 0,
+    "of": 31,
+    "answered": 0,
+    "secs": 0.2,
+    "err": "AI error 402: A payment method is required. Add one at https://cloud.sambanova.ai/plans/billing to continue."
+   },
+   "verdict": {
+    "fast": "below the bar",
+    "writer": "below the bar",
+    "storyteller": "below the bar"
+   }
+  },
+  "nvidia|mistralai/mistral-large-4-1t-a52b": {
+   "date": "2026-12-02",
+   "sec": "nvidia",
+   "model": "mistralai/mistral-large-4-1t-a52b",
+   "pivots": {
+    "right": 0,
+    "of": 31,
+    "answered": 0,
+    "secs": 300.1,
+    "err": "The AI service is overloaded right now (no reply in 300s). Try again in a while, or switch to Groq (see README)."
+   },
+   "verdict": {
+    "fast": "below the bar",
+    "writer": "below the bar",
+    "storyteller": "below the bar"
+   }
+  },
+  "openrouter|nvidia/nemotron-3.5-lightning:free": {
+   "date": "2026-12-02",
+   "sec": "openrouter",
+   "model": "nvidia/nemotron-3.5-lightning:free",
+   "pivots": {
+    "right": 29,
+    "of": 31,
+    "answered": 31,
+    "secs": 93.2,
+    "err": ""
+   },
+   "change": {
+    "numbers": 53,
+    "share": 1.0,
+    "secs": 101.7,
+    "err": ""
+   },
+   "link": {
+    "secs": 136.1,
+    "err": "",
+    "chars": 11932
+   },
+   "verdict": {
+    "fast": "below the bar",
+    "writer": "today's model didn't answer; newcomer passed the bar",
+    "storyteller": "today's model didn't answer; newcomer passed the bar"
+   },
+   "switched": [
+    "writer",
+    "storyteller"
+   ]
+  },
+  "nvidia|nvidia/nemotron-3.5-lightning-30b-a3b": {
+   "date": "2026-12-02",
+   "sec": "nvidia",
+   "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+   "pivots": {
+    "right": 0,
+    "of": 31,
+    "answered": 0,
+    "secs": 96.5,
+    "err": ""
+   },
+   "verdict": {
+    "fast": "below the bar",
+    "writer": "below the bar",
+    "storyteller": "below the bar"
+   }
+  },
+  "nvidia|moonshotai/kimi-k3.1-pro": {
+   "date": "2026-12-02",
+   "sec": "nvidia",
+   "model": "moonshotai/kimi-k3.1-pro",
+   "pivots": {
+    "right": 0,
+    "of": 31,
+    "answered": 0,
+    "secs": 300.1,
+    "err": "The AI service is overloaded right now (no reply in 300s). Try again in a while, or switch to Groq (see README)."
+   },
+   "verdict": {
+    "fast": "below the bar",
+    "writer": "below the bar",
+    "storyteller": "below the bar"
+   }
+  },
+  "sambanova|MiniMax-M3.1-Flash": {
+   "date": "2026-12-02",
+   "sec": "sambanova",
+   "model": "MiniMax-M3.1-Flash",
+   "pivots": {
+    "right": 0,
+    "of": 31,
+    "answered": 0,
+    "secs": 0.1,
+    "err": "AI error 402: A payment method is required. Add one at https://cloud.sambanova.ai/plans/billing to continue."
+   },
+   "verdict": {
+    "fast": "below the bar",
+    "writer": "below the bar",
+    "storyteller": "below the bar"
+   }
+  }
+ },
+ "events": [
+  {
+   "at": "2026-12-02 09:59",
+   "role": "writer",
+   "from": "nvidia/nemotron-3-ultra-550b-a55b",
+   "to": "nvidia/nemotron-3.5-lightning:free",
+   "why": "today's model didn't answer; newcomer passed the bar"
+  },
+  {
+   "at": "2026-12-02 09:59",
+   "role": "storyteller",
+   "from": "minimaxai/minimax-m3.1-flash",
+   "to": "nvidia/nemotron-3.5-lightning:free",
+   "why": "today's model didn't answer; newcomer passed the bar"
+  }
+ ],
+ "checks": [
+  {
+   "at": "2026-12-02 09:23",
+   "offered": {
+    "nvidia": 30,
+    "backup": 11,
+    "openrouter": 13,
+    "sambanova": 4
+   },
+   "results": [
+    {
+     "date": "2026-12-02",
+     "sec": "backup",
+     "model": "qwen/qwen3.8-27b",
+     "pivots": {
+      "right": 31,
+      "of": 31,
+      "answered": 31,
+      "secs": 60.9,
+      "err": ""
+     },
+     "change": {
+      "numbers": 32,
+      "share": 1.0,
+      "secs": 1.6,
+      "err": ""
+     },
+     "link": {
+      "secs": 20.6,
+      "err": "",
+      "chars": 7935
+     },
+     "listed": true,
+     "role": "fast",
+     "current": true
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "nvidia",
+     "model": "nvidia/nemotron-3-ultra-550b-a55b",
+     "pivots": {
+      "right": 0,
+      "of": 31,
+      "answered": 0,
+      "secs": 0.3,
+      "err": "The AI service is overloaded right now (overloaded (503)). Try again in a while, or switch to Groq (see README)."
+     },
+     "change": {
+      "numbers": 0,
+      "share": 0.0,
+      "secs": 0.3,
+      "err": "The AI service is overloaded right now (overloaded (503)). Try again in a while, or switch to Groq (see README)."
+     },
+     "link": {
+      "secs": 0.3,
+      "err": "The AI service is overloaded right now (overloaded (503)). Try again in a while, or switch to Groq (see README).",
+      "chars": 0
+     },
+     "listed": true,
+     "role": "writer",
+     "current": true
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "nvidia",
+     "model": "minimaxai/minimax-m3.1-flash",
+     "pivots": {
+      "right": 22,
+      "of": 31,
+      "answered": 31,
+      "secs": 140.7,
+      "err": ""
+     },
+     "change": {
+      "numbers": 79,
+      "share": 1.0,
+      "secs": 155.4,
+      "err": ""
+     },
+     "link": {
+      "secs": 302.1,
+      "err": "The AI service is overloaded right now (overloaded (504)). Try again in a while, or switch to Groq (see README).",
+      "chars": 0
+     },
+     "listed": true,
+     "role": "storyteller",
+     "current": true
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "sambanova",
+     "model": "gpt-oss-120b",
+     "pivots": {
+      "right": 0,
+      "of": 31,
+      "answered": 0,
+      "secs": 0.1,
+      "err": "AI error 402: A payment method is required. Add one at https://cloud.sambanova.ai/plans/billing to continue."
+     },
+     "verdict": {
+      "fast": "below the bar",
+      "writer": "below the bar",
+      "storyteller": "below the bar"
+     }
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "nvidia",
+     "model": "z-ai/glm-5.3-flash",
+     "pivots": {
+      "right": 0,
+      "of": 31,
+      "answered": 0,
+      "secs": 157.1,
+      "err": ""
+     },
+     "verdict": {
+      "fast": "below the bar",
+      "writer": "below the bar",
+      "storyteller": "below the bar"
+     }
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "sambanova",
+     "model": "GLM-5.3",
+     "pivots": {
+      "right": 0,
+      "of": 31,
+      "answered": 0,
+      "secs": 0.9,
+      "err": "AI error 402: A payment method is required. Add one at https://cloud.sambanova.ai/plans/billing to continue."
+     },
+     "verdict": {
+      "fast": "below the bar",
+      "writer": "below the bar",
+      "storyteller": "below the bar"
+     }
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "openrouter",
+     "model": "google/gemma-4-31b-it:free",
+     "pivots": {
+      "right": 0,
+      "of": 31,
+      "answered": 0,
+      "secs": 722.2,
+      "err": "The AI kept failing - try again later."
+     },
+     "verdict": {
+      "fast": "below the bar",
+      "writer": "below the bar",
+      "storyteller": "below the bar"
+     }
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "sambanova",
+     "model": "gemma-4-31B-it",
+     "pivots": {
+      "right": 0,
+      "of": 31,
+      "answered": 0,
+      "secs": 0.2,
+      "err": "AI error 402: A payment method is required. Add one at https://cloud.sambanova.ai/plans/billing to continue."
+     },
+     "verdict": {
+      "fast": "below the bar",
+      "writer": "below the bar",
+      "storyteller": "below the bar"
+     }
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "nvidia",
+     "model": "mistralai/mistral-large-4-1t-a52b",
+     "pivots": {
+      "right": 0,
+      "of": 31,
+      "answered": 0,
+      "secs": 300.1,
+      "err": "The AI service is overloaded right now (no reply in 300s). Try again in a while, or switch to Groq (see README)."
+     },
+     "verdict": {
+      "fast": "below the bar",
+      "writer": "below the bar",
+      "storyteller": "below the bar"
+     }
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "openrouter",
+     "model": "nvidia/nemotron-3.5-lightning:free",
+     "pivots": {
+      "right": 29,
+      "of": 31,
+      "answered": 31,
+      "secs": 93.2,
+      "err": ""
+     },
+     "change": {
+      "numbers": 53,
+      "share": 1.0,
+      "secs": 101.7,
+      "err": ""
+     },
+     "link": {
+      "secs": 136.1,
+      "err": "",
+      "chars": 11932
+     },
+     "verdict": {
+      "fast": "below the bar",
+      "writer": "today's model didn't answer; newcomer passed the bar",
+      "storyteller": "today's model didn't answer; newcomer passed the bar"
+     },
+     "switched": [
+      "writer",
+      "storyteller"
+     ]
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "nvidia",
+     "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+     "pivots": {
+      "right": 0,
+      "of": 31,
+      "answered": 0,
+      "secs": 96.5,
+      "err": ""
+     },
+     "verdict": {
+      "fast": "below the bar",
+      "writer": "below the bar",
+      "storyteller": "below the bar"
+     }
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "nvidia",
+     "model": "moonshotai/kimi-k3.1-pro",
+     "pivots": {
+      "right": 0,
+      "of": 31,
+      "answered": 0,
+      "secs": 300.1,
+      "err": "The AI service is overloaded right now (no reply in 300s). Try again in a while, or switch to Groq (see README)."
+     },
+     "verdict": {
+      "fast": "below the bar",
+      "writer": "below the bar",
+      "storyteller": "below the bar"
+     }
+    },
+    {
+     "date": "2026-12-02",
+     "sec": "sambanova",
+     "model": "MiniMax-M3.1-Flash",
+     "pivots": {
+      "right": 0,
+      "of": 31,
+      "answered": 0,
+      "secs": 0.1,
+      "err": "AI error 402: A payment method is required. Add one at https://cloud.sambanova.ai/plans/billing to continue."
+     },
+     "verdict": {
+      "fast": "below the bar",
+      "writer": "below the bar",
+      "storyteller": "below the bar"
+     }
+    }
+   ],
+   "changes": [
+    {
+     "at": "2026-12-02 09:59",
+     "role": "writer",
+     "from": "nvidia/nemotron-3-ultra-550b-a55b",
+     "to": "nvidia/nemotron-3.5-lightning:free",
+     "why": "today's model didn't answer; newcomer passed the bar"
+    },
+    {
+     "at": "2026-12-02 09:59",
+     "role": "storyteller",
+     "from": "minimaxai/minimax-m3.1-flash",
+     "to": "nvidia/nemotron-3.5-lightning:free",
+     "why": "today's model didn't answer; newcomer passed the bar"
+    }
+   ]
+  }
+ ],
+ "ranked": {
+  "fast": [
+   [
+    "backup",
+    "qwen/qwen3.8-27b"
+   ],
+   [
+    "openrouter",
+    "nvidia/nemotron-3.5-lightning:free"
+   ]
+  ],
+  "writer": [
+   [
+    "backup",
+    "qwen/qwen3.8-27b"
+   ],
+   [
+    "openrouter",
+    "nvidia/nemotron-3.5-lightning:free"
+   ]
+  ],
+  "storyteller": [
+   [
+    "backup",
+    "qwen/qwen3.8-27b"
+   ],
+   [
+    "openrouter",
+    "nvidia/nemotron-3.5-lightning:free"
+   ]
+  ]
+ }
+}
