@@ -542,7 +542,8 @@ def build(quiet=False):
                 print(f"  (developments log not built: {e})")
         lg = sorted((H.get("log") or {}).values(), key=lambda e: (e["first"], e["last_on"]), reverse=True)
         canon(lg, name="name")
-        (data / "hllog.js").write_text(_js("DESK_HLLOG", None, {"at": H.get("at", ""), "latest": max(H["days"], default=""), "items": lg}),
+        (data / "hllog.js").write_text(_js("DESK_HLLOG", None, {"at": H.get("at", ""), "latest": max(H["days"], default=""), "items": lg,
+                                                             "nifty_r": H.get("nifty_r") or {}}),
                                        encoding="utf-8")
     except Exception as e:
         print(f"  (top developments not built: {e})")

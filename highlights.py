@@ -559,7 +559,7 @@ def update_log(d, today=None):
     if len(log) > LOG_MAX:
         for k in sorted(log, key=lambda k: log[k]["last_on"])[:len(log) - LOG_MAX]:
             del log[k]
-    if d.get("log_px") != today:
+    if d.get("log_px") != today or "nifty_r" not in d:
         try:
             _log_prices(d, today)
             d["log_px"] = today
@@ -596,6 +596,13 @@ def _log_prices(d, today):
 
     nifty = series("^NSEI")
     cutoff = (dt.date.fromisoformat(today) - dt.timedelta(days=400)).isoformat()
+    # these are 1-2 year ideas that take 2-3 quarters to show: also the move over the last 3 and 6 months
+    back = {k: (dt.date.fromisoformat(today) - dt.timedelta(days=n)).isoformat() for k, n in (("r3", 91), ("r6", 182))}
+
+    def trail(sr):
+        last = sr[max(sr)] if sr else None
+        return {k: (round(100 * (last / on(sr, b) - 1), 1) if last and on(sr, b) else None) for k, b in back.items()}
+    d["nifty_r"] = trail(nifty)
     n = 0
     for e in d["log"].values():
         if e["last_on"] < cutoff:
@@ -615,12 +622,16 @@ def _log_prices(d, today):
             if p0 and p1:
                 c["p0"], c["p1"] = p0, p1
                 c["chg"] = round(100 * (p1 / p0 - 1), 1)
+                c.update(trail(sr))
                 rows.append(c["chg"])
                 n += 1
         n0, n1 = on(nifty, e["first"]), (nifty[max(nifty)] if nifty else None)
         e["chg"] = round(sum(rows) / len(rows), 1) if rows else None
         e["nifty"] = round(100 * (n1 / n0 - 1), 1) if n0 and n1 else None
         e["rel"] = round(e["chg"] - e["nifty"], 1) if e["chg"] is not None and e["nifty"] is not None else None
+        for k in back:
+            xs = [c[k] for c in e["cos"] if c.get(k) is not None]
+            e[k] = round(sum(xs) / len(xs), 1) if xs else None
         e["px_day"] = today
     say(f"  developments log: {len(d['log'])} threads, prices for {n} companies")
 
@@ -629,7 +640,7 @@ def step(lib=None, force=False):
     d = load()
     day = today_ist()
     if d["days"].get(day) and not force and all("stage" in i for i in d["days"][day]) and (d.get("short") or {}).get(day):
-        if d.get("log_px") != day:  # the permanent log: once a day even when the list itself is done
+        if d.get("log_px") != day or "nifty_r" not in d:  # the permanent log: once a day even when the list itself is done
             try:
                 update_log(d, day)
                 FILE.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")

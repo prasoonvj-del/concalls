@@ -2472,16 +2472,21 @@
       const rows = (L.items || []).filter((e) => (st.show === "all" || (st.show === "on") === !!e.on) && (!st.dir || e.dir === st.dir)
         && (!q || e.name.toLowerCase().includes(q) || (e.cos || []).some((c) => c.name.toLowerCase().includes(q))));
       if (!rows.length) { $("#dbody").innerHTML = empty("No threads for these filters yet."); return; }
-      const co = (c) => `<a href="#companies/${encodeURIComponent(c.name)}">${esc(c.name.replace(/\s+(Ltd\.?|Limited)$/i, ""))}</a>${c.chg != null ? " " + pc(c.chg) : ""}`;
-      $("#dbody").innerHTML = `<div class="card"><h2>${plural(rows.length, "thread")} <span class="m">tap one for its record · price change = average of its companies since the day it was first identified, next to the Nifty's</span></h2>
+      const co = (c) => `<a href="#companies/${encodeURIComponent(c.name)}">${esc(c.name.replace(/\s+(Ltd\.?|Limited)$/i, ""))}</a>${c.r6 != null || c.r3 != null ? ` <span class="m">6M</span> ${pc(c.r6)} <span class="m">3M</span> ${pc(c.r3)}` : c.chg != null ? " " + pc(c.chg) : ""}`;
+      const NR = L.nifty_r || {};
+      const nf = (v) => v == null ? "" : ` <span class="m">Nifty ${v > 0 ? "+" : ""}${v}%</span>`;
+      $("#dbody").innerHTML = `<div class="card"><h2>${plural(rows.length, "thread")} <span class="m">tap one for its record · these play out over 2-3 quarters, so prices are the average move of its companies over the last 6 and 3 months, next to the Nifty's</span></h2>
         ${rows.slice(0, st.lim).map((e) => { const d = DIR[e.dir] || DIR.watch, d0 = DIR[e.dir0] || d;
           return `<details class="dv"><summary><div class="dv-h"><span class="dv-d">${esc(day(e.first))}</span>
             <b>${esc(e.name)}</b> <span class="${d[1]}">${d[0]}</span>
             <span class="chip">${e.on ? "on the list · " + plural(e.days_on, "day") : "off since " + esc(day(e.last_on)) + " · " + plural(e.days_on, "day") + " on it"}</span>
-            <span class="dv-p" title="price change since first identified, average of its companies">${pc(e.chg)}${e.nifty != null ? ` <span class="m">Nifty ${e.nifty > 0 ? "+" : ""}${e.nifty}%</span>` : ""}</span></div>
+            <span class="dv-p" title="average move of its companies; Nifty over the same span">${e.r6 != null || e.r3 != null
+              ? `<span class="dv-pr"><span class="m">6M</span> ${pc(e.r6)}${nf(NR.r6)}</span><span class="dv-pr"><span class="m">3M</span> ${pc(e.r3)}${nf(NR.r3)}</span>`
+              : `${pc(e.chg)}${nf(e.nifty)}`}</span></div>
             <div class="m dv-s">${e.stage0 ? `<b>${esc(e.stage0)}</b>${e.stage && e.stage !== e.stage0 ? " → <b>" + esc(e.stage) + "</b>" : ""} · ` : ""}${esc(e.head || e.head0)}</div></summary>
             <div class="dv-b">
               ${(e.cos || []).length ? `<div><span class="m">Companies:</span> ${e.cos.map(co).join(" · ")}</div>` : ""}
+              ${e.chg != null && e.days_on > 20 ? `<div><span class="m">Since it was identified (${esc(day(e.first))}):</span> ${pc(e.chg)}${nf(e.nifty)}</div>` : ""}
               <div><span class="m">When identified (${esc(day(e.first))}):</span> ${e.stage0 ? `<b>${esc(e.stage0)}</b> · ` : ""}${d0[0]} · ${esc(e.head0)}${e.move0 != null ? ` <span class="m">(price then: ${e.move0 > 0 ? "+" : ""}${e.move0}% vs Nifty over the month before)</span>` : ""}</div>
               ${e.next ? `<div><span class="m">Next trigger:</span> ${esc(e.next)}</div>` : ""}
               ${e.risk ? `<div><span class="m">What would break it:</span> ${esc(e.risk)}</div>` : ""}

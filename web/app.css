@@ -578,3 +578,6 @@ details.tk-ch[open]>summary{margin-bottom:8px}
 /* folded story references: "15 stories" chip, tap to show the numbers */
 .rgrp{white-space:nowrap}.rgb{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;margin-left:3px;border-radius:9px;background:var(--chip,#e8f3ef);color:var(--accent,#2d8f7b);cursor:pointer;font-weight:600;vertical-align:1px}
 .rgrp .rgl{display:none}.rgrp.open .rgl{display:inline;white-space:normal}.rgrp.open .rgb{opacity:.6}
+
+/* Developments: 6M and 3M price moves side by side */
+.dv-pr{display:inline-block;margin-left:12px;white-space:nowrap}
