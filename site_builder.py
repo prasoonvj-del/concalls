@@ -365,8 +365,24 @@ def build(quiet=False):
 
     index = []
     files = sorted(BRIEFS.glob("*.json")) if BRIEFS.exists() else []
+    import factcheck
+    seen_stories = {}  # id -> title + summary, kept over the last few days (a brief can cite yesterday's stories)
     for f in files[-90:]:
         b = json.loads(f.read_text(encoding="utf-8"))
+        for st in b["stories"] + [x for t in b.get("tabs", []) for x in t.get("stories", [])]:
+            seen_stories[str(st["id"])] = factcheck.story_text(st)
+        # every figure in the AI's text must be in the stories it cites; others are marked on the page
+        b["big"], t1, n1 = factcheck.mark(b.get("big", ""), seen_stories)
+        for s in b["sections"]:
+            s["html"], t2, n2 = factcheck.mark(s.get("html", ""), seen_stories)
+            t1, n1 = t1 + t2, n1 + n2
+        for t in b.get("tabs", []):
+            if t.get("html"):
+                t["html"], t2, n2 = factcheck.mark(t["html"], seen_stories)
+                t1, n1 = t1 + t2, n1 + n2
+        b["figcheck"] = [t1, n1]
+        if f == files[-1]:
+            print(f"  figure check (latest brief): {t1} figures, {n1} not in the news they cite - marked on the page")
         for st in b["stories"] + [x for t in b.get("tabs", []) for x in t.get("stories", [])]:
             st["sources"] = st.get("sources", [])[:3]  # the count stays in "outlets"; keeps the page light
         # Google News links: store just the article token (the site rebuilds the address) - about a third of the file

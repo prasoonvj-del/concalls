@@ -44,6 +44,7 @@ SECTION_PROMPT = """You are a senior Indian equity research analyst writing one 
 Topic: {cat}. Below are {n} news stories from the last {hours} hours. Each has an id in brackets, the headline,
 a short description (often missing - feeds carry little text), and how many outlets covered it.
 
+NUMBERS: write a figure (amount, %, price, date, count) only if it is in the cited story's title or summary. Never add numbers, dates or events from your own memory - if a story gives no figure, give none.
 Write in Markdown, using ONLY these stories - don't invent details or numbers. After each point put the ids
 it comes from, like [12] or [12, 40]. Merge stories about the same event. Skip trivia. Skip any section
 with nothing worth saying.
@@ -67,6 +68,7 @@ transfer partners, sweet spots), travel and festive deals, better savings / fixe
 schemes, new insurance products, useful money apps, new and attractive investment avenues, and rule changes
 (tax, EPF, KYC, card or UPI rules) that touch his money.
 
+NUMBERS: write a figure (amount, %, price, date, count) only if it is in the cited story's title or summary. Never add numbers, dates or events from your own memory - if a story gives no figure, give none.
 Write in Markdown, using ONLY these stories - don't invent products, rates or numbers. After each point put the ids
 it comes from, like [12]. Merge stories about the same product. Skip market commentary, survey statistics,
 "how to" explainers with no news, and anything about a company's own business. Skip any heading with nothing
@@ -124,6 +126,8 @@ How to write it - this is read by an investor over morning tea, not skimmed as a
 (bullets: **sector** - 1-2 sentences on why, naming the companies involved)
 ## What to watch next
 (bullets: **the event and its date** - one or two sentences on what to look for and why it matters)
+
+NUMBERS: use only figures that are in the section briefs below. Never add numbers, dates or events from your own memory.
 
 SECTION BRIEFS:
 """
@@ -1016,6 +1020,7 @@ TAB_PROMPT = """You are writing the "{tab}" page of an Indian investor's daily b
 enthusiast and industry media over the last {hours} hours. Each story has an id in brackets, the headline,
 a short description (often missing) and how many outlets covered it.
 
+NUMBERS: write a figure (amount, %, price, date, count) only if it is in the cited story's title or summary. Never add numbers, dates or events from your own memory - if a story gives no figure, give none.
 Write in Markdown, using ONLY these stories. Put the ids after each point, like [12] or [12, 40].
 Merge duplicates, skip trivia and pure reviews unless they matter.
 
@@ -1039,6 +1044,7 @@ sports media over the last {hours} hours. Each story has an id in brackets, the 
 description (often missing) and how many outlets covered it. The reader follows CRICKET ONLY:
 ignore every story about other sports.
 
+NUMBERS: write a figure (amount, %, price, date, count) only if it is in the cited story's title or summary. Never add numbers, dates or events from your own memory - if a story gives no figure, give none.
 Write in Markdown, using ONLY these stories. Put the ids after each point, like [12] or [12, 40].
 Merge duplicates (live-score updates of the same match are one item). India first.
 Old news is the main risk: some outlets re-publish months-old match reports with a new date. Report a result only if
@@ -1066,6 +1072,7 @@ wearables, laptops, TVs, mini PCs) with Indian prices; detailed reviews and phon
 software that replaces paid tools or improves daily productivity. Each story has an id in brackets, its kind, the
 headline, a short description (often missing) and how many outlets covered it.
 
+NUMBERS: write a figure (amount, %, price, date, count) only if it is in the cited story's title or summary. Never add numbers, dates or events from your own memory - if a story gives no figure, give none.
 Write in Markdown, using ONLY these stories. Put the ids after each point, like [12] or [12, 40]. Merge duplicates.
 Prices in rupees as given; leave out US-only prices and US-only deals. No stock-market, IT-services or corporate
 finance news - another page covers that.

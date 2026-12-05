@@ -581,3 +581,6 @@ details.tk-ch[open]>summary{margin-bottom:8px}
 
 /* Developments: 6M and 3M price moves side by side */
 .dv-pr{display:inline-block;margin-left:12px;white-space:nowrap}
+
+/* a figure the figure check couldn't find in the news it cites (factcheck.py) */
+.unv{text-decoration:underline dotted #c77700;text-underline-offset:3px;cursor:help}

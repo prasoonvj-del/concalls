@@ -667,6 +667,12 @@ def main():
             say(f"  'story so far' skipped: {e}")
         except Exception:
             say(f"\n!! 'Story so far' failed:\n{traceback.format_exc()}")
+        try:  # older stories: delete figure claims the check couldn't find in their research, a few per update
+            if C.heavy_ok("gemini") and _t.time() < RUN_START + 50 * 60:
+                import backstory
+                backstory.fix_flagged(backstory.load(), limit=15, deadline=RUN_START + 53 * 60)
+        except Exception as e:
+            say(f"  (unsupported-claim clean-up skipped: {str(e)[:100]})")
         if not conf["concalls"]:
             stop = RUN_START + 52 * 60  # news runs: AI extras only while time is left
             try:

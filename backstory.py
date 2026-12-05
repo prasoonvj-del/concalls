@@ -147,6 +147,68 @@ def check_claims(material, text):
     return [re.sub(r"^\s*[-*]\s*", "", ln).strip()[:220] for ln in out.splitlines() if re.match(r"^\s*[-*]\s+\S", ln)][:8]
 
 
+REMOVE = """Below is an HTML text and a list of statements in it that could not be found in the research it was written
+from. Delete each listed statement - or only the unsupported part of a sentence (the figure, date or claim) - so the
+text stays grammatical. Do NOT add anything, do NOT reword anything else, keep every HTML tag that remains.
+Answer with the full corrected HTML only.
+
+STATEMENTS TO DELETE:
+{claims}
+
+HTML:
+{html}"""
+_N = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?")
+
+
+def remove_claims(html, flags):
+    """Facts over fluency: claims with a figure or date that the check couldn't find in the research are deleted.
+    Delete-only, verified without AI: no new number may appear and most of the text must remain. (html, removed?)"""
+    numeric = [f for f in flags if re.search(r"\d", f)]
+    if not html or not numeric:
+        return html, False
+    try:
+        out, _ = C.Pool(bulk=True).ask(REMOVE.format(claims="\n".join("- " + f for f in numeric), html=html[:12000]),
+                                       label="removing unsupported claims")
+    except C.AIError:
+        return html, False
+    out = re.sub(r"^```(?:html)?\s*|\s*```$", "", out.strip())
+    old = {n.replace(",", "") for n in _N.findall(html)}
+    new = {n.replace(",", "") for n in _N.findall(out)}
+    if new - old or not (0.55 * len(html) <= len(out) <= len(html) + 20) or "<" not in out:
+        return html, False  # it added something or cut too much: keep the original (claims stay flagged)
+    return out, True
+
+
+def fix_flagged(store, limit=8, deadline=None):
+    """Older stories: remove their flagged figure claims a few at a time (one small AI request each)."""
+    done = 0
+    for code, x in store.items():
+        if done >= limit or (deadline and time.time() > deadline):
+            break
+        if not isinstance(x, dict) or x.get("status") != "ok" or x.get("fixed") or not any(re.search(r"\d", f) for f in x.get("check") or []):
+            continue
+        changed = False
+        for part in ("biz", "html"):
+            hits = [f for f in x["check"] if re.search(r"\d", f) and _claim_in(f, x.get(part, ""))]
+            if hits:
+                x[part], ok = remove_claims(x[part], hits)
+                changed = changed or ok
+        x["fixed"] = True
+        if changed:
+            x["check"] = [f for f in x["check"] if not re.search(r"\d", f) or _claim_in(f, x.get("biz", "") + x.get("html", ""))]
+        done += 1
+    if done:
+        STORE.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+        say(f"  story so far: unsupported figures removed from {done} older stories")
+
+
+def _claim_in(flag, html):
+    """Is (a figure of) this flagged claim still in the text?"""
+    nums = [n.replace(",", "") for n in _N.findall(flag)]
+    plain = re.sub(r"<[^>]+>", " ", html).replace(",", "")
+    return any(n in plain for n in nums if len(n) >= 2)
+
+
 def load():
     try:
         return json.loads(STORE.read_text(encoding="utf-8")) if STORE.exists() else {}
@@ -791,7 +853,16 @@ def step(mode="full", hard_stop=None):
         if flags is not None:
             store[code]["check"] = flags
             if flags:
-                say(f"    claim check: {len(flags)} statement(s) not found in the material - shown on the page")
+                say(f"    claim check: {len(flags)} statement(s) not found in the material")
+                x = store[code]
+                for part in ("biz", "html"):
+                    hits = [f for f in flags if re.search(r"\d", f) and _claim_in(f, x.get(part, ""))]
+                    if hits:
+                        x[part], ok = remove_claims(x[part], hits)
+                        if ok:
+                            say(f"    removed {len(hits)} unsupported figure claim(s) from the {'business section' if part == 'biz' else 'story'}")
+                x["fixed"] = True
+                x["check"] = [f for f in flags if not re.search(r"\d", f) or _claim_in(f, x.get("biz", "") + x.get("html", ""))]
         made += 1
         STORE.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
         if code in asked:
