@@ -176,6 +176,18 @@ def remove_claims(html, flags):
     new = {n.replace(",", "") for n in _N.findall(out)}
     if new - old or not (0.55 * len(html) <= len(out) <= len(html) + 20) or "<" not in out:
         return html, False  # it added something or cut too much: keep the original (claims stay flagged)
+    # every sentence it changed must be one holding a flagged claim (shares a figure or most of its words)
+    sents = lambda h: [x.strip() for x in re.split(r"(?<=[.;:])\s+|\n", re.sub(r"<[^>]+>", " ", h)) if len(x.strip()) > 15]
+    kept = set(sents(out))
+    fn = [{n.replace(",", "") for n in _N.findall(f) if len(n.replace(",", "")) >= 2} for f in numeric]
+    fw = [set(re.findall(r"[a-z]{4,}", f.lower())) for f in numeric]
+    for x in sents(html):
+        if x in kept:
+            continue
+        xn = {n.replace(",", "") for n in _N.findall(x)}
+        xw = set(re.findall(r"[a-z]{4,}", x.lower()))
+        if not any((xn & n) or (w and len(xw & w) >= 0.5 * len(w)) for n, w in zip(fn, fw)):
+            return html, False  # it touched a sentence nobody flagged: keep the original
     return out, True
 
 
