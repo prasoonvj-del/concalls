@@ -301,6 +301,12 @@ def decide(role, new, cur, ans_new, ans_cur, P):
 def monthly(minutes=50):
     deadline = time.time() + minutes * 60
     m = load()
+    for role, x in list(m.get("roles", {}).items()):  # demoted for being unreliable: back in first place for the exam
+        if x.get("demoted"):
+            use = [tuple(u) for u in x["use"]]
+            back = [u for u in use if u[1] == x["demoted"]]
+            m["roles"][role] = {"use": back + [u for u in use if u[1] != x["demoted"]], "since": now_ist(),
+                                "why": "back first for this month's check"}
     found = offered()
     if not found:
         say("Model check: no provider answered - nothing changed")
@@ -385,6 +391,40 @@ def check_listed():
             C._ROLES = None
     except Exception as e:
         say(f"  model list check skipped: {str(e)[:100]}")
+
+
+def check_reliability(days=2, min_calls=10, floor=0.2):
+    """Daily, no AI: a job whose first-choice model answered under 20% of its requests in the last 2 days (allowance
+    run-outs not counted) moves that model behind its backup. The monthly check puts it back first and tests it again."""
+    try:
+        H = json.loads((C.DATA / "health.json").read_text(encoding="utf-8"))
+        cut = (dt.datetime.now(IST) - dt.timedelta(days=days)).strftime("%Y-%m-%d %H:%M")
+        runs = [x for x in H.get("runs", []) if x.get("at", "") >= cut]
+        m = load()
+        changed = False
+        for role in C.DEFAULT_ROLES:
+            use = current(m, role)
+            if len(use) < 2:  # a one-model job falls back to the writer's model (as trackers.py does)
+                use = use + [u for u in current(m, "writer")[:1] if u not in use]
+            if len(use) < 2:
+                continue
+            sec, model = use[0]
+            ok = sum(v for x in runs for k, v in (x.get("ok") or {}).items() if k.endswith(" " + model))
+            bad = sum(v for x in runs for k, v in (x.get("fail") or {}).items() if k.endswith(" " + model))
+            if ok + bad >= min_calls and ok / (ok + bad) < floor:
+                new = use[1:] + [use[0]]
+                why = f"answered {ok} of {ok + bad} requests in the last {days} days"
+                m.setdefault("roles", {})[role] = {"use": new, "since": now_ist(), "why": "unreliable: " + why,
+                                                   "demoted": model}
+                m.setdefault("events", []).append({"at": now_ist(), "role": role, "from": model, "to": new[0][1],
+                                                   "why": f"{model.split('/')[-1]} {why} - moved behind its backup"})
+                say(f"  {role}: {model} {why} -> {new[0][1]} first")
+                changed = True
+        if changed:
+            save(m)
+            C._ROLES = None
+    except Exception as e:
+        say(f"  model reliability check skipped: {str(e)[:100]}")
 
 
 if __name__ == "__main__":

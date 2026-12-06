@@ -2645,10 +2645,17 @@
       ${modelsCard((window.DESK_HEALTH || {}).models)}
       ${errs.length ? `<div class="card"><h2>What failed recently</h2>${errs.slice(0, 12).map((e) => `<div class="m st-e">${esc(e)}</div>`).join("")}</div>` : ""}
       <div class="card"><h2>Recent updates <span class="m">${R.length} recorded</span></h2><div class="tw"><table class="tt">
-        <tr><th>Finished</th><th>Kind</th><th>Minutes</th><th>AI answers</th><th>AI failures</th><th>Write-ups kept from before</th></tr>
-        ${R.slice(0, 30).map((r) => `<tr><td>${esc(r.at.slice(5))}</td><td>${esc(r.mode)}</td><td class="${r.min >= 65 ? "dn" : ""}">${r.min}</td>
-          <td title="${esc(prov(r.ok))}">${sum(r.ok)}</td><td title="${esc(prov(r.fail))}" class="${sum(r.fail) > 10 ? "dn" : ""}">${sum(r.fail)}</td><td>${r.kept || 0}</td></tr>`).join("")}</table></div>
-        <div class="m">Hover (or long-press) the AI numbers to see which AI answered or failed.</div></div>`;
+        <tr><th>Finished</th><th>Kind</th><th>Minutes</th><th>AI answers</th><th>AI failures</th><th>Allowances used up</th><th>Write-ups kept from before</th></tr>
+        ${R.slice(0, 30).map((r) => {
+          const q = Object.keys(r.quota || {});
+          // before 6 Dec 2026 "used up" answers were counted as failures too: take them out of the old rows
+          const old = r.at < "2026-12-06 18:00";
+          const fails = Object.entries(r.fail || {}).reduce((t, [k, v]) => t + (old && q.includes(k) ? 0 : v), 0);
+          return `<tr><td>${esc(r.at.slice(5))}</td><td>${esc(r.mode)}</td><td class="${r.min >= 65 ? "dn" : ""}">${r.min}</td>
+          <td title="${esc(prov(r.ok))}">${sum(r.ok)}</td><td title="${esc(prov(r.fail))}" class="${fails > 10 ? "dn" : ""}">${fails}</td>
+          <td title="${esc(q.map((k) => k + " at " + r.quota[k]).join(", "))}" class="m">${q.length ? q.length + " AI" + (q.length > 1 ? "s" : "") : "–"}</td><td>${r.kept || 0}</td></tr>`;
+        }).join("")}</table></div>
+        <div class="m">AI failures = no answer or an error (another AI then did the job). Allowances used up = an AI's free daily limit ran out - expected every day; Market Desk moves to the next AI and skips the used-up one until it resets. Hover (or long-press) a number to see which AIs.</div></div>`;
   }
 
   async function pageTrackers(which) {

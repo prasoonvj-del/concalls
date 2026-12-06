@@ -221,6 +221,36 @@ def md(text):
 
 
 HEALTH = {"errors": [], "kept": 0, "ok": {}, "fail": {}, "quota": {}}  # this run's record (written by daily.py)
+# A free allowance that's used up stays used up until its provider resets it: don't keep asking (each ask is a wasted
+# wait and used to show as a "failure"). Reset times in UTC: Groq / OpenRouter at midnight, Google at 08:00 (midnight
+# Pacific = 1:30 pm IST). Kept in data/spent.json so later updates the same day skip it straight away.
+SPENT_FILE = DATA / "spent.json"
+RESET_UTC = {"Groq": 0, "OpenRouter": 0, "Gemini": 8, "Mistral": 0}
+
+
+def _next_reset(provider):
+    now = dt.datetime.now(dt.timezone.utc)
+    h = RESET_UTC.get(provider, 0)
+    t = now.replace(hour=h, minute=5, second=0, microsecond=0)
+    return (t if t > now else t + dt.timedelta(days=1)).timestamp()
+
+
+def spent():
+    try:
+        d = json.loads(SPENT_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    now = time.time()
+    return {k: v for k, v in d.items() if v > now}
+
+
+def mark_spent(name, provider):
+    d = spent()
+    d[name] = _next_reset(provider)
+    try:
+        SPENT_FILE.write_text(json.dumps(d), encoding="utf-8")
+    except Exception:
+        pass
 
 
 def say(msg=""):
@@ -637,12 +667,12 @@ class Pool:
         if bulk:  # Google's free Flash allowance is only a few dozen requests a day: keep it for concall summaries,
             self.primary.lite_first = True  # the big picture and overviews; routine jobs start on Flash-Lite
         extra = {}
-        for sec in ("sambanova", "mistral", "backup"):
+        for sec in ("mistral", "backup"):  # SambaNova now wants a card (Dec 2026): left out
             try:
                 extra[sec] = AI(sec)
             except AIError:
                 extra[sec] = None
-        self.sambanova, self.mistral, self.backup = extra["sambanova"], extra["mistral"], extra["backup"]
+        self.sambanova, self.mistral, self.backup = None, extra["mistral"], extra["backup"]
         helpers = [self.sambanova, self.mistral]
         order = helpers + [self.primary, self.backup] if bulk else [self.primary] + helpers + [self.backup]
         self.chain = [a for a in order if a and a.provider not in Pool.dead] or [self.primary]
@@ -688,7 +718,10 @@ class Pool:
 
     def run(self, job):
         last = None
-        tried = self.providers()
+        used_up = spent()
+        key = lambda a: f"{a.provider} {a.model}".strip() + (" /lite" if getattr(a, "lite_first", False) else "") + (
+            " /full" if getattr(a, "no_lite", False) else "")  # Google's Flash and Flash-Lite allowances are separate
+        tried = [a for a in self.providers() if key(a) not in used_up] or self.providers()
         for i, ai in enumerate(tried):
             name = f"{ai.provider} {ai.model}".strip()
             try:
@@ -697,9 +730,11 @@ class Pool:
                 return out
             except AIError as e:
                 last = e
-                HEALTH["fail"][name] = HEALTH["fail"].get(name, 0) + 1
-                if isinstance(e, QuotaOver) or re.search(r"(?i)daily|limit is used up|quota", str(e)):
+                if isinstance(e, QuotaOver) or re.search(r"(?i)daily|limit is used up|quota|free-models-per-day", str(e)):
                     HEALTH["quota"].setdefault(name, (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).strftime("%H:%M"))
+                    mark_spent(key(ai), ai.provider)  # not a failure: the day's free allowance is simply gone
+                else:
+                    HEALTH["fail"][name] = HEALTH["fail"].get(name, 0) + 1
                 if re.search(r"\b402\b|payment method", str(e), re.I):  # wants a card: leave it out for the whole run
                     Pool.dead.add(ai.provider)
                     self.chain = [a for a in self.chain if a is not ai] or self.chain

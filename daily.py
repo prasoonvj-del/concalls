@@ -605,6 +605,7 @@ def main():
     if conf["concalls"]:  # full updates: is every job's AI model still offered? (one list call per provider)
         import models
         models.check_listed()
+        models.check_reliability()  # a model answering under 20% of the time moves behind its backup
     try:
         import season
         season.check()
