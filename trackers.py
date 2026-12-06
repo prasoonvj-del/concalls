@@ -1093,7 +1093,8 @@ def _review_pool(pool):
 
 
 def weekly_review(pool=None):
-    """Once a week (first run on/after Sunday 18:00 IST): a review of the week's briefs."""
+    """Once a week (first update on Sunday morning, from 5 am IST - markets closed on Friday, so the week is
+    complete): a review of the week's briefs."""
     now = dt.datetime.now(IST)
     data = load(WEEKLY_FILE, {"reviews": []})
     filled = False
@@ -1104,7 +1105,7 @@ def weekly_review(pool=None):
     if filled:
         WEEKLY_FILE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     week_end = (now - dt.timedelta(days=(now.weekday() - 6) % 7)).date()  # the latest Sunday
-    if now.weekday() == 6 and now.hour < 18:
+    if now.weekday() == 6 and now.hour < 5:
         week_end -= dt.timedelta(days=7)
     if any(r["end"] == week_end.isoformat() for r in data["reviews"]):
         return
