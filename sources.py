@@ -41,7 +41,9 @@ TOPIC = {
               r"kabaddi|olympic|athlet|match|tournament|league|cup\b|final|squad|score",
 }
 INDIA = r"india|indian|₹|\brs\.?\s?\d|lakh|crore|delhi|mumbai|bengaluru|bangalore|chennai|kolkata|hyderabad|pune|" \
-        r"flipkart|amazon\.in|jio|airtel|bcci|ipl|isl|team india|ex-showroom"
+        r"flipkart|amazon\.in|jio|airtel|bcci|ipl|isl|team india|ex-showroom|" \
+        r"\b(rbi|sebi|irdai|pfrda|epfo?|ppf|nps|scss|sukanya|lic|sbi|hdfc|icici|axis|kotak|indusind|idfc|yes bank|" \
+        r"bajaj finance|muthoot|shriram|post office|itr|gst|upi|aadhaar|pan card|nse|bse|nifty|sensex|sgb)\b"
 
 
 def load():
@@ -156,12 +158,18 @@ def grade(tab, url, body):
     items = N.parse(body, {"url": url, "name": "trial", "folder": tab})
     cut = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=14)
     recent = [a for a in items if a.get("when") and a["when"] >= cut]
+    dated = [a for a in items if a.get("when")]
+    if not dated and items:  # a feed without dates: judge its latest 15 items
+        recent = items[:15]
     if not recent:
-        return {"n": 0, "topic": 0, "india": 0}
+        last = max((a["when"] for a in items if a.get("when")), default=None)
+        return {"n": 0, "topic": 0, "india": 0, "items": len(items), "latest": last.strftime("%Y-%m-%d") if last else None}
     t = [f"{a['title']} {a.get('desc', '')}" for a in recent]
     topic = sum(1 for x in t if re.search(TOPIC[tab], x, re.I)) / len(t)
     india = sum(1 for x in t if re.search(INDIA, x, re.I)) / len(t)
-    return {"n": len(recent), "topic": round(topic, 2), "india": round(india, 2)}
+    last = max((a["when"] for a in dated), default=None)
+    return {"n": len(recent), "topic": round(topic, 2), "india": round(india, 2), "items": len(items),
+            "latest": last.strftime("%Y-%m-%d") if last else None}
 
 
 def scout(opml, minutes=6):
