@@ -504,6 +504,11 @@ def build(quiet=False):
             H["site_hist"] = [[x["at"], (x.get("front") or {}).get("brief_s"), len(x.get("problems", []))] for x in sc[-14:]]
         except Exception as e:
             C.say(f"  (site check not added: {e})")
+        try:  # the source scout: which sources the Tech / Auto / Sports write-ups use, what it added or retired
+            import sources
+            H["sources"] = sources.for_site()
+        except Exception as e:
+            C.say(f"  (sources not added: {e})")
         try:  # which AI model does which job, and the monthly model check (models.py)
             M = json.loads((C.DATA / "models.json").read_text(encoding="utf-8")) if (C.DATA / "models.json").exists() else {}
             H["models"] = {"roles": {r: {"use": [list(x) for x in C.role(r)], **{k: v for k, v in (M.get("roles", {}).get(r) or {}).items()

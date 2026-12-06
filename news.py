@@ -188,6 +188,9 @@ def google_feeds(tab=None):
     return out
 
 
+SITES = {}  # publisher name -> its website, from Google News items (sources.py looks for their own feeds)
+
+
 def read_opml(path, skip):
     feeds, seen = [], set()
 
@@ -290,6 +293,9 @@ def parse(content, feed):
             if m:
                 title, source = m.group(1), m.group(2)
             desc = ""
+            site = (e.get("source") or {}).get("href") or ""
+            if site:
+                SITES[source] = site
         if desc[:60].lower() == title[:60].lower():
             desc = ""
         ts = e.get("published_parsed") or e.get("updated_parsed")
@@ -1171,6 +1177,9 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset, backup=None):
     """A separate tab (e.g. Tech, Auto): no per-story AI tagging - stories are merged and ranked by
     coverage, then ONE AI digest. Reused while little has changed, so it costs ~1 request a run."""
     feeds = [f for f in read_opml(opml, []) if f["folder"].lower() in folders]
+    import sources
+    have = {f["url"] for f in feeds}
+    feeds += [f for f in sources.added_feeds(tab) if f["url"] not in have]  # found by the source scout
     if conf["google"]:
         feeds += google_feeds(tab)
     if not feeds:
@@ -1243,6 +1252,10 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset, backup=None):
     if m:
         one = md_html(m.group(1)).replace("<p>", "").replace("</p>", "")
         text = text.replace(m.group(0), "")
+    try:  # which sources' stories made the list, and which the write-up actually used
+        sources.record(tab, top, set(re.findall(r"\d+", " ".join(re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", text)))), SITES)
+    except Exception as e:
+        say(f"  (source scores not recorded: {str(e)[:80]})")
     return {"name": tab, "one": one, "html": md_html(text) if text else "",
             "stats": {"feeds": len(feeds), "articles": len(articles), "stories": len(stories), "failed": len(failed)},
             "failed": failed,

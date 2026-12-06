@@ -667,6 +667,12 @@ def main():
             say(f"  'story so far' skipped: {e}")
         except Exception:
             say(f"\n!! 'Story so far' failed:\n{traceback.format_exc()}")
+        try:  # weekly: find and grade new sources for Tech / Auto / Sports, retire unused ones (no AI)
+            if conf["concalls"] and _t.time() < RUN_START + 55 * 60:
+                import sources
+                sources.scout(C.BASE / "feeds.opml", minutes=5)
+        except Exception as e:
+            say(f"  (source scout skipped: {str(e)[:100]})")
         try:  # older stories: delete figure claims the check couldn't find in their research, a few per update
             if C.heavy_ok("gemini") and _t.time() < RUN_START + 50 * 60:
                 import backstory
