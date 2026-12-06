@@ -23,7 +23,7 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
 PUB, OUT = BASE / "public", BASE / "data" / "sitecheck.json"
-PAGES = ["today", "markets", "sectors", "companies", "concalls", "analysis", "peers", "trackers", "tab/Tech", "status"]
+PAGES = ["today", "markets", "sectors", "companies", "concalls", "analysis", "peers", "trackers", "tab/Tech", "settings"]
 BUDGET = {"first_kb": 900, "brief_s": 6.0, "wah_s": 9.0, "file_kb": 1500}  # compressed KB, seconds at 3 Mbps
 SEARCH_ONLY = {"cctext.js": 5000, "search.js": 2500}  # fetched only when you search: looser limits
 NET = {"offline": False, "latency": 150, "downloadThroughput": 375_000, "uploadThroughput": 100_000}  # ~3 Mbps
