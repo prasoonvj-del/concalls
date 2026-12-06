@@ -43,6 +43,8 @@ def _skip(text, m):
     if re.fullmatch(r"(19|20)\d\d", raw):
         return True
     after, before = text[m.end():m.end() + 12], text[max(0, m.start() - 12):m.start()]
+    if re.search(r"(?i)\b(fy|q[1-4]|h[12]|cy)\s*-?\s*$", before):
+        return True  # FY-27, Q2, H1: periods, not figures
     if v <= 31 and (DATEISH.match(after) or DATE_BEFORE.search(before)):
         return True
     if re.match(r"(?i)\s*-?\s*(hours?|hrs?|days?|weeks?|months?|years?|yrs?|quarters?)\b", after):
@@ -84,3 +86,23 @@ def mark(html, lookup):
 
 def story_text(s):
     return f"{s.get('title', '')} {s.get('desc', '')}"
+
+
+def tidy(html):
+    """Saved HTML written by a model with its own habits: 【12】 citations become story chips, odd spaces normal."""
+    if not html:
+        return html
+    import news
+    h = html
+    if "【" in h or "[^" in h or "\u202f" in h or "\u00a0" in h:
+        h = news.clean_ai(h)
+        h = re.sub(r"\[(\d+(?:\s*,\s*\d+)*)\]",
+                   lambda m: "".join(f'<a class="r" data-id="{n}">{int(n) % 100000}</a>' for n in re.findall(r"\d+", m.group(1))), h)
+    return h
+
+
+def tidy_text(text):
+    """A plain line (a section's one-line takeaway): ordinary spaces, no stray citation brackets."""
+    import news
+    t = news.clean_ai(text or "")
+    return re.sub(r"\s*\[\d+(?:,\s*\d+)*\]", "", t).strip()

@@ -45,18 +45,20 @@ Topic: {cat}. Below are {n} news stories from the last {hours} hours. Each has a
 a short description (often missing - feeds carry little text), and how many outlets covered it.
 
 NUMBERS: write a figure (amount, %, price, date, count) only if it is in the cited story's title or summary. Never add numbers, dates or events from your own memory - if a story gives no figure, give none.
+STYLE: full sentences in short paragraphs - no bullet points, no telegraphic fragments. Put the ids once, at the end of the sentence they support.
 Write in Markdown, using ONLY these stories - don't invent details or numbers. After each point put the ids
-it comes from, like [12] or [12, 40]. Merge stories about the same event. Skip trivia. Skip any section
+it comes from, like [12] or [12, 40] - plain square brackets, nothing else. Merge stories about the same event. Skip trivia. Skip any section
 with nothing worth saying.
 
 **In one line:** <the single most important takeaway for an investor>
 ### What's happening
-(3-6 bullets: main developments and themes, and why they matter)
+(2-4 short paragraphs, no bullet points: each opens with a short **bold lead-in**, then 2-3 full sentences on what
+happened and why it matters for investors)
 ### Company news
-(one bullet per company with meaningful news: **Company** - what happened, why it matters [ids])
+(one short paragraph per company with meaningful news, at most 8: **Company** - one or two full sentences on what
+happened and why it matters [ids])
 ### Signals
-- Positive: ...
-- Negative / risks: ...
+(two short paragraphs in full sentences: **Positive:** ... and **Risks:** ...)
 
 STORIES:
 """
@@ -96,12 +98,15 @@ businesses, distributors or lenders, and not company usage numbers)
 ### Rule changes & deadlines
 (changes to an individual's own money: income tax, TDS on his payments, EPF, NPS, KYC, card, UPI, loan or bank
 charges - what changes, from when, what to do. Not GST or company filings, not RBI rules for banks or companies,
-not payment volume statistics. At most 8 bullets, the most useful first.)
+not payment volume statistics. At most 8 items, the most useful first.)
+
+STYLE: full sentences in short paragraphs - no bullet points, no telegraphic fragments. Put the ids once, at the end of the sentence they support.
 
 STORIES:
 """
 
-PF_V = "pf-v3"
+PF_V = "pf-v4"
+SEC_V = "prose-v1"  # sector briefs: short paragraphs, not bullets (6 Dec 2026)
 
 BIG_PROMPT = """You are a senior Indian equity strategist. Below are today's section briefs ({date}), built from {n}
 news stories across Indian and global financial media over the last {hours} hours.
@@ -113,19 +118,20 @@ How to write it - this is read by an investor over morning tea, not skimmed as a
   Not telegraphic notes - no strings of fragments joined by semicolons, no "X +7%; Y -2%; but Z" lists.
 - Spell out abbreviations the first time (Supreme Court, not SC; passenger vehicles, not PV; cash reserve ratio
   (CRR)). Numbers stay exactly as given.
-- Each bullet: a short **bold headline**, then 2-3 sentences. Better 5 bullets that explain than 8 that list.
+- Short paragraphs, never bullet points: each theme opens with a short **bold headline**, then 2-3 sentences.
+  Better 5 themes that explain than 8 that list. Keep the ids as plain [12] at the end of a sentence.
 - Plain Markdown only: no code blocks, emojis or horizontal rules.
 
 ## The big picture
-(5-7 bullets: the themes that matter most today for an Indian equity investor - **headline**, then 2-3 sentences)
+(5-7 short paragraphs: the themes that matter most today for an Indian equity investor - **headline**, then 2-3 sentences)
 ## Market mood
 (2-3 sentences)
 ## Stocks in focus
 (table: Company | What happened (one full sentence) | Read - Positive / Negative / Mixed)
 ## Sectors to watch
-(bullets: **sector** - 1-2 sentences on why, naming the companies involved)
+(short paragraphs: **sector** - 1-2 sentences on why, naming the companies involved)
 ## What to watch next
-(bullets: **the event and its date** - one or two sentences on what to look for and why it matters)
+(short paragraphs: **the event and its date** - one or two sentences on what to look for and why it matters)
 
 NUMBERS: use only figures that are in the section briefs below. Never add numbers, dates or events from your own memory.
 
@@ -669,7 +675,7 @@ def brief_story(s):
 
 
 def cited_ids(text):
-    return {int(n) for blk in re.findall(r"\[([\d,\s]+)\]", text or "") for n in re.findall(r"\d+", blk)}
+    return {int(n) for blk in re.findall(r"\[([\d,\s]+)\]", clean_ai(text or "")) for n in re.findall(r"\d+", blk)}
 
 
 def usable_brief(text):
@@ -712,9 +718,30 @@ def esc_html(t):
     return html.escape(t or "", quote=False)
 
 
+_ODD_SPACE = re.compile(r"[\u00a0\u2007\u2009\u200a\u202f]")
+_REF_STYLES = [  # other models' ways of citing, all turned into our plain [12, 40]
+    (re.compile(r"【\s*(\d+(?:\s*[,、;]\s*\d+)*)\s*(?:†[^】]*)?】"), r"[\1]"),
+    (re.compile(r"\[\^(\d+)\]"), r"[\1]"),
+    (re.compile(r"\[\s*(?:ids?|story)\s*:?\s*(\d+(?:\s*,\s*\d+)*)\s*\]", re.I), r"[\1]"),
+]
+
+
+def clean_ai(text):
+    """Every model writes a little differently: one citation style, ordinary spaces and hyphens, no doubled ids."""
+    if not text:
+        return text
+    t = re.sub(r"(\d)[\u00a0\u2007\u2009\u200a\u202f](%|bps\b)", lambda m: m.group(1) + ("%" if m.group(2) == "%" else " bps"), text)
+    t = _ODD_SPACE.sub(" ", t).replace("\u2011", "-").replace("\u2010", "-")
+    for rx, rep in _REF_STYLES:
+        t = rx.sub(rep, t)
+    t = re.sub(r"\]\s*\[(?=\d)", ", ", t)  # [1] [2] -> [1, 2]
+    t = re.sub(r"\s+(\[\d+(?:,\s*\d+)*\])", r" \1", t)
+    return t
+
+
 def md_html(text):
     """Markdown -> HTML; [12, 40] become story chips the website makes clickable."""
-    h = C.md(text)
+    h = C.md(clean_ai(text))
     return re.sub(r"\[(\d+(?:\s*,\s*\d+)*)\]",
                   lambda m: "".join(f'<a class="r" data-id="{n}">{int(n) % 100000}</a>' for n in re.findall(r"\d+", m.group(1))), h)
 
@@ -877,8 +904,8 @@ def build(conf=None, log_failed=True):
         new = len(set(keys) - set(prev["keys"])) if prev else len(keys)
         if prev and not usable_brief(prev.get("text")):
             prev = None  # an earlier poor answer (no takeaway / too thin) is never kept
-        if prev and c == "Personal Finance" and prev.get("v") != PF_V:
-            prev = None  # written the old (equity-analyst) way: rewrite as the consumer money page
+        if prev and prev.get("v") != (PF_V if c == "Personal Finance" else SEC_V):
+            prev = None  # written in an older style: rewrite once
         if prev and new < max(2, 0.2 * len(keys)):
             sections[c] = prev["text"]  # little has changed - keep the earlier write-up
             say(f"[{i}/{len(todo)}] {c}: {new} new stor{'y' if new == 1 else 'ies'} - keeping the earlier write-up")
@@ -903,7 +930,7 @@ def build(conf=None, log_failed=True):
         if usable_brief(text):
             sections[c] = text
             ci = cited_ids(text)
-            cache["sections"][c] = {"keys": keys, "text": text, "v": PF_V if c == "Personal Finance" else "",
+            cache["sections"][c] = {"keys": keys, "text": text, "v": PF_V if c == "Personal Finance" else SEC_V,
                                     "stories": [brief_story(x) for x in by_cat[c] if x["id"] in ci]}
             save_cache(cache, now_utc)
         elif prev:  # never leave a sector blank: show the last good write-up until a writer is free
@@ -1045,17 +1072,19 @@ Merge duplicates and skip trivia. Stories marked (Smartprix) are the reader's fa
 
 **In one line:** <the most important thing today>
 ### The big stories
-(4-6 bullets)
+(4-6 short paragraphs)
 ### Launches & products
-(bullets: what launched, by whom, price/positioning if given)
+(one short paragraph per item, full sentences: what launched, by whom, price/positioning if given)
 ### Reviews & comparisons
 (Smartprix reviews, first impressions and comparisons first: the vehicle or product, price if given, and the
 reviewer's verdict in one line. Skip on a sports page or if there are none.)
 ### The market angle
-(bullets: what this means for LISTED companies - name them - e.g. a launch, price cut, sales data,
+(one short paragraph per item, full sentences: what this means for LISTED companies - name them - e.g. a launch, price cut, sales data,
 supply-chain or policy news. Skip if nothing relevant.)
 ### Worth reading
 (2-4 stories with substance, one line on why)
+
+STYLE: full sentences in short paragraphs - no bullet points, no telegraphic fragments. Put the ids once, at the end of the sentence they support.
 
 STORIES:
 """
@@ -1076,11 +1105,11 @@ outlet reports and that no other story supports is probably old - leave it out. 
 
 **In one line:** <the biggest cricket story today>
 ### Results & scores
-(bullets: match, result, standout performance - only what the stories state, only matches just played)
+(one short paragraph per item, full sentences: match, result, standout performance - only what the stories state, only matches just played)
 ### The big stories
-(3-6 bullets: selection, injuries, records, controversies, IPL/WPL auctions and transfers)
+(3-6 short paragraphs: selection, injuries, records, controversies, IPL/WPL auctions and transfers)
 ### Coming up
-(bullets: matches or series in the next few days mentioned in the stories. Skip if none.)
+(one short paragraph per item, full sentences: matches or series in the next few days mentioned in the stories. Skip if none.)
 
 Leave out any section that has nothing - never write a line saying nothing was found.
 
@@ -1101,31 +1130,33 @@ finance news - another page covers that.
 
 **In one line:** <the most useful thing for him today>
 ### Launched in India
-(bullets: product - price in Rs - 2-3 specs that matter - sale date / where. Most important first.)
+(one short paragraph per item, full sentences: product - price in Rs - 2-3 specs that matter - sale date / where. Most important first.)
 ### Coming to India
-(bullets: confirmed India launch dates and India-specific leaks. Skip global rumours.)
+(one short paragraph per item, full sentences: confirmed India launch dates and India-specific leaks. Skip global rumours.)
 ### Reviews & comparisons
-(bullets: the product reviewed or compared - the verdict in one line - who it suits. Stories marked (Smartprix) are
+(one short paragraph per item, full sentences: the product reviewed or compared - the verdict in one line - who it suits. Stories marked (Smartprix) are
 the reader's favourite reviews: list every one of them first.)
 ### Open source & free tools
-(bullets: what the tool does, what paid software it can replace, platform. Skip if none.)
+(one short paragraph per item, full sentences: what the tool does, what paid software it can replace, platform. Skip if none.)
 ### Mini PCs
 (he plans to buy a mini PC, so cover EVERY mini PC story here - launches, reviews, comparisons, "best mini PCs" lists,
 deals - worldwide, not only India: model, processor, RAM / storage, ports, the review verdict, and the price as stated:
 rupees and where to buy in India when given, otherwise the dollar / euro price marked "(India price not announced)".
 For a "best of" list, name its top picks. This is the one section where non-Indian prices are wanted.)
 ### Deals & price cuts in India
-(bullets, rupee prices only. Skip if none.)
+(short paragraphs, rupee prices only. Skip if none.)
 ### Also worth knowing
-(2-3 bullets: the biggest global tech stories)
+(2-3 short paragraphs: the biggest global tech stories)
 
 Leave out any section that has nothing - never write a line saying nothing was found.
+
+STYLE: full sentences in short paragraphs - no bullet points, no telegraphic fragments. Put the ids once, at the end of the sentence they support.
 
 STORIES:
 """
 
-TECH_V = "tech-v5"
-TAB_V = "tab-v2"  # the same for the Auto / Sports pages  # bump when the Tech prompt changes: the cached write-up is redone
+TECH_V = "tech-v6"
+TAB_V = "tab-v3"  # the same for the Auto / Sports pages  # bump when the Tech prompt changes: the cached write-up is redone
 MINIPC = (r"(?i)mini[- ]?pcs?\b|\bnuc\b|beelink|minisforum|geekom|gmktec|acemagic|asus nuc|mac mini|chuwi|trigkey|"
           r"\bnipogi|blackview mp|lenovo thinkcentre (tiny|neo 50q)|hp (elite|pro) ?mini|dell optiplex micro|"
           r"raspberry pi \d|orange pi|\bn100\b|\bn150\b|\bn305\b")

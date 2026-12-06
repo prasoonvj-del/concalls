@@ -371,6 +371,14 @@ def build(quiet=False):
         b = json.loads(f.read_text(encoding="utf-8"))
         for st in b["stories"] + [x for t in b.get("tabs", []) for x in t.get("stories", [])]:
             seen_stories[str(st["id"])] = factcheck.story_text(st)
+        # pages saved before 6 Dec 2026 may carry other models' citation styles / spacing: tidy them the same way
+        b["big"] = factcheck.tidy(b.get("big", ""))
+        for s in b["sections"]:
+            s["html"] = factcheck.tidy(s.get("html", ""))
+            if s.get("one"):
+                s["one"] = factcheck.tidy_text(s["one"])
+        for t in b.get("tabs", []):
+            t["html"] = factcheck.tidy(t.get("html", ""))
         # every figure in the AI's text must be in the stories it cites; others are marked on the page
         b["big"], t1, n1 = factcheck.mark(b.get("big", ""), seen_stories)
         for s in b["sections"]:
