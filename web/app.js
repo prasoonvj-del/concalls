@@ -2552,6 +2552,19 @@
   }
 
   /** System status: is Market Desk updating on time, which free AIs answered or ran out, what broke. */
+  /** The source scout (sources.py): which sources the Tech / Auto / Sports write-ups use; what it added or retired. */
+  function sourcesCard(S) {
+    if (!S || !S.tabs) return "";
+    const tabs = Object.entries(S.tabs).filter(([, t]) => (t.top || []).length || (t.added || []).length);
+    if (!tabs.length) return "";
+    return `<div class="card"><h2>Sources <span class="m">Tech, Auto and Sports · scored on every update by how often the write-up uses a source's stories (last 30 days) · new sources looked for weekly${S.scouted ? ", last " + esc(S.scouted) : ""}</span></h2>
+      ${tabs.map(([tab, t]) => `<h3>${esc(tab)}</h3>
+        <div class="m">Most used: ${(t.top || []).slice(0, 8).map((r) => `${esc(r[0])}${r[3] ? " <i>(added by the scout)</i>" : ""} <b>${r[2]}</b>/${r[1]}`).join(" · ") || "–"}</div>
+        ${(t.added || []).length ? `<div class="m">On trial or added by the scout: ${t.added.map((a) => `${esc(a.name)} <span title="${esc(a.why || "")}">(since ${esc(a.since)})</span>`).join(" · ")}</div>` : ""}
+        ${(t.unused || []).length ? `<div class="m">Never used by the write-up this month: ${t.unused.map(esc).join(", ")}</div>` : ""}`).join("")}
+      ${(S.events || []).length ? `<h3>What the scout did</h3>${S.events.slice().reverse().slice(0, 12).map((e) => `<div class="m">${esc(e.at)} · ${esc(e.tab)}: <b>${esc(e.act)}</b> ${esc(e.name)} - ${esc(e.why)}</div>`).join("")}` : ""}
+      <div class="m">Numbers: stories the write-up used / stories that made the page. Sources the scout added are dropped again if the write-up doesn't use them for 3 weeks; your own feeds are never removed.</div></div>`;
+  }
   /** The website self-check after each update (tools/site_check.py): errors, speed, file sizes. */
   function siteCard(H) {
     const x = H.site;
@@ -2628,6 +2641,7 @@
         <div class="tw"><table class="tt"><tr><th>AI</th>${last7.map((d) => `<th>${d.slice(5)}</th>`).join("")}</tr>
         ${Object.entries(quota).map(([k, q]) => `<tr><td>${esc(k)}</td>${last7.map((d) => `<td>${q[d] || "–"}</td>`).join("")}</tr>`).join("")}</table></div></div>` : ""}
       ${siteCard(window.DESK_HEALTH || {})}
+      ${sourcesCard((window.DESK_HEALTH || {}).sources)}
       ${modelsCard((window.DESK_HEALTH || {}).models)}
       ${errs.length ? `<div class="card"><h2>What failed recently</h2>${errs.slice(0, 12).map((e) => `<div class="m st-e">${esc(e)}</div>`).join("")}</div>` : ""}
       <div class="card"><h2>Recent updates <span class="m">${R.length} recorded</span></h2><div class="tw"><table class="tt">

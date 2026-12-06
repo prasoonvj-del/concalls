@@ -51,8 +51,36 @@ def _tab(d, tab):
     return d.setdefault("tabs", {}).setdefault(tab, {"added": [], "stats": {}, "tried": {}})
 
 
+# trial feeds found by hand (6 Dec 2026, graded with grade()): they go through the same 3-week test as scout finds
+SEEDS = {
+    "Sports": [("Sportstar", "https://sportstar.thehindu.com/feeder/default.rss"),
+               ("ESPNcricinfo", "https://www.espncricinfo.com/rss/content/story/feeds/0.xml"),
+               ("HT Cricket", "https://www.hindustantimes.com/feeds/rss/cricket/rssfeed.xml"),
+               ("TOI Sports", "https://timesofindia.indiatimes.com/rssfeeds/4719148.cms"),
+               ("Firstpost Sports", "https://www.firstpost.com/commonfeeds/v1/mfp/rss/sports.xml"),
+               ("News18 Cricket", "https://www.news18.com/commonfeeds/v1/eng/rss/cricket.xml")],
+    "Tech": [("Geekman", "https://www.geekman.in/feed/")],
+}
+
+
+def _seed(d):
+    changed = False
+    today = dt.date.today().isoformat()
+    for tab, lst in SEEDS.items():
+        T = _tab(d, tab)
+        known = {a["url"] for a in T["added"]} | set(T.setdefault("gone", []))
+        for name, url in lst:
+            if url not in known:
+                T["added"].append({"name": name, "url": url, "site": url, "since": today, "why": "trial feed, found by hand"})
+                changed = True
+    return changed
+
+
 def added_feeds(tab):
-    return [{"url": a["url"], "name": a["name"], "folder": tab} for a in _tab(load(), tab)["added"]]
+    d = load()
+    if _seed(d):
+        save(d)
+    return [{"url": a["url"], "name": a["name"], "folder": tab} for a in _tab(d, tab)["added"]]
 
 
 def record(tab, top, cited_ids, sites):
@@ -148,6 +176,7 @@ def scout(opml, minutes=6):
             seen, cited = totals(T["stats"].get(a["name"], {"d": {}}), 21)
             if cited == 0:
                 T["added"].remove(a)
+                T.setdefault("gone", []).append(a["url"])
                 d["events"].append({"at": today, "tab": tab, "act": "retired", "name": a["name"],
                                     "why": f"not used by the write-up in 3 weeks ({seen} stories listed)"})
                 say(f"  sources: retired {a['name']} from {tab} (never used)")
