@@ -2597,6 +2597,11 @@
   }
 
   async function pageStatus() {
+    const h = await statusHtml();
+    view.innerHTML = `<h1>System status</h1>
+      <div class="sub">Each update records how long it took, which free AIs answered, which ran out of their daily allowance, and what broke · updated with every run</div>` + h;
+  }
+  async function statusHtml() {
     if (!window.DESK_HEALTH) { try { await loadScript("data/health.js"); } catch (e) { window.DESK_HEALTH = { runs: [] }; } }
     const R = (window.DESK_HEALTH || {}).runs || [];
     const now = new Date();
@@ -2618,9 +2623,7 @@
     if (!warn.length) warn.push(["ok", "All good: updates are on time and nothing broke recently."]);
     const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
     const prov = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k.replace(/^(\w+) .*\//, "$1 "))} ${v}`).join(", ");
-    view.innerHTML = `<h1>System status</h1>
-      <div class="sub">Each update records how long it took, which free AIs answered, which ran out of their daily allowance, and what broke · updated with every run</div>
-      <div class="card">${warn.map(([c, t]) => `<div class="st-w st-${c}">${c === "ok" ? "✓" : c === "bad" ? "✕" : "!"} ${esc(t)}</div>`).join("")}</div>
+    return `<div class="card">${warn.map(([c, t]) => `<div class="st-w st-${c}">${c === "ok" ? "✓" : c === "bad" ? "✕" : "!"} ${esc(t)}</div>`).join("")}</div>
       ${Object.keys(quota).length ? `<div class="card"><h2>When free allowances ran out <span class="m">last 7 days · the time it first happened</span></h2>
         <div class="tw"><table class="tt"><tr><th>AI</th>${last7.map((d) => `<th>${d.slice(5)}</th>`).join("")}</tr>
         ${Object.entries(quota).map(([k, q]) => `<tr><td>${esc(k)}</td>${last7.map((d) => `<td>${q[d] || "–"}</td>`).join("")}</tr>`).join("")}</table></div></div>` : ""}
@@ -2888,7 +2891,10 @@
         <p>The site is rebuilt automatically every morning: news from your RSS feeds (last 24 hours), and summaries of new concall transcripts filed on BSE.</p>
         <p>Last update: <b>${esc((IDX.updated || "").replace("T", " "))}</b> · ${plural(IDX.briefs.length, "brief")} · ${plural(IDX.concalls || 0, "concall summary")}.</p>
         <p>On a tablet or phone, use your browser's menu → <b>Add to Home screen</b> to open it like an app.</p>
-        <p>Summaries are written by AI from headlines and transcripts. Check important figures against the linked sources.</p></div>`;
+        <p>Summaries are written by AI from headlines and transcripts. Check important figures against the linked sources.</p></div>
+      <h2 class="sect" id="system" style="margin-top:28px">System status <span class="m">updates, free AI allowances, AI models, website check - for when something looks wrong</span></h2>
+      <div id="sysbox"><div class="m">Loading…</div></div>`;
+    statusHtml().then((h) => { const b = view.querySelector("#sysbox"); if (b) b.innerHTML = h; }).catch(() => {});
     $("#wls").onclick = () => {
       const v = $("#wl").value.split(",").map((x) => x.trim()).filter(Boolean);
       store.set("watchlist", v); $("#wlm").textContent = "Saved.";
@@ -2920,7 +2926,7 @@
   function markTab() {
     const h = decodeURIComponent(location.hash.slice(1)) || "today";
     const [tab, ...rest] = h.split("/");
-    const key = tab === "tab" ? "tab-" + rest.join("/") : tab === "presentations" ? "concalls" : ["watchlist", "search", "notes"].includes(tab) ? "mydesk" : tab;
+    const key = tab === "tab" ? "tab-" + rest.join("/") : tab === "presentations" ? "concalls" : ["watchlist", "search", "notes"].includes(tab) ? "mydesk" : tab === "status" ? "settings" : tab;
     document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === key));
   }
   async function routeOnce() {
@@ -2928,13 +2934,10 @@
     const h = decodeURIComponent(location.hash.slice(1)) || "today";
     const [tab, ...rest] = h.split("/");
     const arg = rest.join("/");
-    const key = tab === "tab" ? "tab-" + arg : tab === "presentations" ? "concalls" : ["watchlist", "search", "notes"].includes(tab) ? "mydesk" : tab;
+    const key = tab === "tab" ? "tab-" + arg : tab === "presentations" ? "concalls" : ["watchlist", "search", "notes"].includes(tab) ? "mydesk" : tab === "status" ? "settings" : tab;
     if (["watchlist", "search", "notes"].includes(tab)) store.set("mydesk", tab);
     document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === key));
-    const inMore = $("#morepanel").querySelector("a.on");
-    $("#morebtn").classList.toggle("on", !!inMore);
-    $("#morebtn").textContent = (inMore ? inMore.textContent.replace(/^⚙\s*/, "") : "More") + " ▾";
-    closeMore();
+
     const on = document.querySelector("#tabs a.on");
     if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
     try {
@@ -2971,16 +2974,7 @@
     if (!route.warm) { route.warm = 1; const warm = () => { loadCtx(); readsData(); if (!window.DESK_CONEWS) loadScript("data/conews.js").catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 }); else setTimeout(warm, 1200); }
   }
   // extra tabs (e.g. Tech, Auto) from the latest edition, placed before Archive
-  // "More": Tech, Auto, Archive, Settings and the look switch - so the tab bar never needs scrolling
-  function closeMore() { $("#morepanel").hidden = true; $("#morebtn").setAttribute("aria-expanded", "false"); }
-  $("#morebtn").onclick = (e) => {
-    e.stopPropagation();
-    const p = $("#morepanel"), open = p.hidden;
-    p.hidden = !open; $("#morebtn").setAttribute("aria-expanded", String(open));
-    if (open) { p.classList.remove("left"); if (p.getBoundingClientRect().left < 8) p.classList.add("left"); }
-  };
-  document.addEventListener("click", (e) => { if (!e.target.closest("#more")) closeMore(); });
-  addEventListener("keydown", (e) => { if (e.key === "Escape") closeMore(); });
+  // every page in the top bar (it wraps onto a second line when the screen is narrow); Settings is the gear at the end
   const arch = document.querySelector('#tabs a[data-tab="archive"]');
   (IDX.tabs || []).forEach((n) => {
     const a = document.createElement("a");

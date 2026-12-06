@@ -584,3 +584,8 @@ details.tk-ch[open]>summary{margin-bottom:8px}
 
 /* a figure the figure check couldn't find in the news it cites (factcheck.py) */
 .unv{text-decoration:underline dotted #c77700;text-underline-offset:3px;cursor:help}
+
+/* every page in the top bar; it wraps to a second line rather than hiding pages under a menu */
+.top nav{row-gap:2px}
+nav a.gear{margin-left:auto;font-size:17px}
+@media (max-width:1300px){nav a,[data-look="modern"] nav a{padding-left:8px;padding-right:8px;font-size:13.5px}}
