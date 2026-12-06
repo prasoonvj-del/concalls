@@ -109,3 +109,11 @@ Tab: Tech | Beelink OR Minisforum OR Geekom OR GMKtec OR Acemagic mini PC
 Tab: Tech | "mini PC" deal OR discount Amazon OR Flipkart India
 Tab: Tech | "Mac mini" OR "ASUS NUC" OR "mini PC" review OR "vs"
 Tab: Tech | "open source" alternative to paid app OR software
+
+# Auto page: launches, reviews, comparisons (also seeds for the source scout)
+Tab: Auto | car launch India price
+Tab: Auto | bike OR scooter OR motorcycle launch India price
+Tab: Auto | car review OR "first drive" India
+Tab: Auto | motorcycle OR scooter review India
+Tab: Auto | EV OR electric car launch India range price
+Tab: Auto | car OR bike comparison "vs" India
