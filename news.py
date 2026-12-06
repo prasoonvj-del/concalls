@@ -735,6 +735,17 @@ def clean_ai(text):
     for rx, rep in _REF_STYLES:
         t = rx.sub(rep, t)
     t = re.sub(r"\]\s*\[(?=\d)", ", ", t)  # [1] [2] -> [1, 2]
+
+    def dedupe(line):  # "... [1, 2]. ... [3]. [1, 2, 3]" - the last list only repeats: drop it
+        blocks = list(re.finditer(r"\[(\d+(?:\s*,\s*\d+)*)\]", line))
+        if len(blocks) < 2:
+            return line
+        last = blocks[-1]
+        earlier = {n for b in blocks[:-1] for n in re.findall(r"\d+", b.group(1))}
+        if set(re.findall(r"\d+", last.group(1))) <= earlier and not line[last.end():].strip(" .;"):
+            return line[:last.start()].rstrip()
+        return line
+    t = "\n".join(dedupe(ln) for ln in t.split("\n"))
     t = re.sub(r"\s+(\[\d+(?:,\s*\d+)*\])", r" \1", t)
     return t
 
