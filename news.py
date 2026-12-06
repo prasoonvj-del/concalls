@@ -45,20 +45,20 @@ Topic: {cat}. Below are {n} news stories from the last {hours} hours. Each has a
 a short description (often missing - feeds carry little text), and how many outlets covered it.
 
 NUMBERS: write a figure (amount, %, price, date, count) only if it is in the cited story's title or summary. Never add numbers, dates or events from your own memory - if a story gives no figure, give none.
-STYLE: full sentences in short paragraphs - no bullet points, no telegraphic fragments. Put the ids once, at the end of the sentence they support.
+STYLE: one bullet point per news item, so items stand apart - but each bullet is explained in 1-3 full sentences (what happened, the key figures, why it matters), never a 5-6 word fragment. Put the ids once, at the end of the bullet's last sentence.
 Write in Markdown, using ONLY these stories - don't invent details or numbers. After each point put the ids
 it comes from, like [12] or [12, 40] - plain square brackets, nothing else. Merge stories about the same event. Skip trivia. Skip any section
 with nothing worth saying.
 
 **In one line:** <the single most important takeaway for an investor>
 ### What's happening
-(2-4 short paragraphs, no bullet points: each opens with a short **bold lead-in**, then 2-3 full sentences on what
-happened and why it matters for investors)
+(3-6 bullets: each opens with a short **bold lead-in**, then 2-3 full sentences on what happened and why it
+matters for investors)
 ### Company news
-(one short paragraph per company with meaningful news, at most 8: **Company** - one or two full sentences on what
-happened and why it matters [ids])
+(one bullet per company with meaningful news, at most 8: **Company** - one or two full sentences on what happened
+and why it matters [ids])
 ### Signals
-(two short paragraphs in full sentences: **Positive:** ... and **Risks:** ...)
+(two bullets in full sentences: **Positive:** ... and **Risks:** ...)
 
 STORIES:
 """
@@ -100,13 +100,13 @@ businesses, distributors or lenders, and not company usage numbers)
 charges - what changes, from when, what to do. Not GST or company filings, not RBI rules for banks or companies,
 not payment volume statistics. At most 8 items, the most useful first.)
 
-STYLE: full sentences in short paragraphs - no bullet points, no telegraphic fragments. Put the ids once, at the end of the sentence they support.
+STYLE: one bullet point per news item, so items stand apart - but each bullet is explained in 1-3 full sentences (what happened, the key figures, why it matters), never a 5-6 word fragment. Put the ids once, at the end of the bullet's last sentence.
 
 STORIES:
 """
 
-PF_V = "pf-v4"
-SEC_V = "prose-v1"  # sector briefs: short paragraphs, not bullets (6 Dec 2026)
+PF_V = "pf-v5"
+SEC_V = "bullets-v2"  # sector briefs: one bullet per item, each in full sentences (6 Dec 2026)
 
 BIG_PROMPT = """You are a senior Indian equity strategist. Below are today's section briefs ({date}), built from {n}
 news stories across Indian and global financial media over the last {hours} hours.
@@ -118,20 +118,20 @@ How to write it - this is read by an investor over morning tea, not skimmed as a
   Not telegraphic notes - no strings of fragments joined by semicolons, no "X +7%; Y -2%; but Z" lists.
 - Spell out abbreviations the first time (Supreme Court, not SC; passenger vehicles, not PV; cash reserve ratio
   (CRR)). Numbers stay exactly as given.
-- Short paragraphs, never bullet points: each theme opens with a short **bold headline**, then 2-3 sentences.
-  Better 5 themes that explain than 8 that list. Keep the ids as plain [12] at the end of a sentence.
+- One bullet per theme: a short **bold headline**, then 2-3 full sentences. Better 5 bullets that explain than 8
+  that list. Keep the ids as plain [12] at the end of a sentence.
 - Plain Markdown only: no code blocks, emojis or horizontal rules.
 
 ## The big picture
-(5-7 short paragraphs: the themes that matter most today for an Indian equity investor - **headline**, then 2-3 sentences)
+(5-7 bullets: the themes that matter most today for an Indian equity investor - **headline**, then 2-3 sentences)
 ## Market mood
 (2-3 sentences)
 ## Stocks in focus
 (table: Company | What happened (one full sentence) | Read - Positive / Negative / Mixed)
 ## Sectors to watch
-(short paragraphs: **sector** - 1-2 sentences on why, naming the companies involved)
+(bullets: **sector** - 1-2 full sentences on why, naming the companies involved)
 ## What to watch next
-(short paragraphs: **the event and its date** - one or two sentences on what to look for and why it matters)
+(bullets: **the event and its date** - one or two full sentences on what to look for and why it matters)
 
 NUMBERS: use only figures that are in the section briefs below. Never add numbers, dates or events from your own memory.
 
@@ -1072,19 +1072,19 @@ Merge duplicates and skip trivia. Stories marked (Smartprix) are the reader's fa
 
 **In one line:** <the most important thing today>
 ### The big stories
-(4-6 short paragraphs)
+(4-6 bullets, full sentences)
 ### Launches & products
-(one short paragraph per item, full sentences: what launched, by whom, price/positioning if given)
+(one bullet per item, 1-3 full sentences each: what launched, by whom, price/positioning if given)
 ### Reviews & comparisons
 (Smartprix reviews, first impressions and comparisons first: the vehicle or product, price if given, and the
 reviewer's verdict in one line. Skip on a sports page or if there are none.)
 ### The market angle
-(one short paragraph per item, full sentences: what this means for LISTED companies - name them - e.g. a launch, price cut, sales data,
+(one bullet per item, 1-3 full sentences each: what this means for LISTED companies - name them - e.g. a launch, price cut, sales data,
 supply-chain or policy news. Skip if nothing relevant.)
 ### Worth reading
 (2-4 stories with substance, one line on why)
 
-STYLE: full sentences in short paragraphs - no bullet points, no telegraphic fragments. Put the ids once, at the end of the sentence they support.
+STYLE: one bullet point per news item, so items stand apart - but each bullet is explained in 1-3 full sentences (what happened, the key figures, why it matters), never a 5-6 word fragment. Put the ids once, at the end of the bullet's last sentence.
 
 STORIES:
 """
@@ -1105,11 +1105,11 @@ outlet reports and that no other story supports is probably old - leave it out. 
 
 **In one line:** <the biggest cricket story today>
 ### Results & scores
-(one short paragraph per item, full sentences: match, result, standout performance - only what the stories state, only matches just played)
+(one bullet per item, 1-3 full sentences each: match, result, standout performance - only what the stories state, only matches just played)
 ### The big stories
-(3-6 short paragraphs: selection, injuries, records, controversies, IPL/WPL auctions and transfers)
+(3-6 bullets, full sentences: selection, injuries, records, controversies, IPL/WPL auctions and transfers)
 ### Coming up
-(one short paragraph per item, full sentences: matches or series in the next few days mentioned in the stories. Skip if none.)
+(one bullet per item, 1-3 full sentences each: matches or series in the next few days mentioned in the stories. Skip if none.)
 
 Leave out any section that has nothing - never write a line saying nothing was found.
 
@@ -1130,33 +1130,33 @@ finance news - another page covers that.
 
 **In one line:** <the most useful thing for him today>
 ### Launched in India
-(one short paragraph per item, full sentences: product - price in Rs - 2-3 specs that matter - sale date / where. Most important first.)
+(one bullet per item, 1-3 full sentences each: product - price in Rs - 2-3 specs that matter - sale date / where. Most important first.)
 ### Coming to India
-(one short paragraph per item, full sentences: confirmed India launch dates and India-specific leaks. Skip global rumours.)
+(one bullet per item, 1-3 full sentences each: confirmed India launch dates and India-specific leaks. Skip global rumours.)
 ### Reviews & comparisons
-(one short paragraph per item, full sentences: the product reviewed or compared - the verdict in one line - who it suits. Stories marked (Smartprix) are
+(one bullet per item, 1-3 full sentences each: the product reviewed or compared - the verdict in one line - who it suits. Stories marked (Smartprix) are
 the reader's favourite reviews: list every one of them first.)
 ### Open source & free tools
-(one short paragraph per item, full sentences: what the tool does, what paid software it can replace, platform. Skip if none.)
+(one bullet per item, 1-3 full sentences each: what the tool does, what paid software it can replace, platform. Skip if none.)
 ### Mini PCs
 (he plans to buy a mini PC, so cover EVERY mini PC story here - launches, reviews, comparisons, "best mini PCs" lists,
 deals - worldwide, not only India: model, processor, RAM / storage, ports, the review verdict, and the price as stated:
 rupees and where to buy in India when given, otherwise the dollar / euro price marked "(India price not announced)".
 For a "best of" list, name its top picks. This is the one section where non-Indian prices are wanted.)
 ### Deals & price cuts in India
-(short paragraphs, rupee prices only. Skip if none.)
+(one bullet per item, full sentences, rupee prices only. Skip if none.)
 ### Also worth knowing
-(2-3 short paragraphs: the biggest global tech stories)
+(2-3 bullets, full sentences: the biggest global tech stories)
 
 Leave out any section that has nothing - never write a line saying nothing was found.
 
-STYLE: full sentences in short paragraphs - no bullet points, no telegraphic fragments. Put the ids once, at the end of the sentence they support.
+STYLE: one bullet point per news item, so items stand apart - but each bullet is explained in 1-3 full sentences (what happened, the key figures, why it matters), never a 5-6 word fragment. Put the ids once, at the end of the bullet's last sentence.
 
 STORIES:
 """
 
-TECH_V = "tech-v6"
-TAB_V = "tab-v3"  # the same for the Auto / Sports pages  # bump when the Tech prompt changes: the cached write-up is redone
+TECH_V = "tech-v7"
+TAB_V = "tab-v4"  # the same for the Auto / Sports pages  # bump when the Tech prompt changes: the cached write-up is redone
 MINIPC = (r"(?i)mini[- ]?pcs?\b|\bnuc\b|beelink|minisforum|geekom|gmktec|acemagic|asus nuc|mac mini|chuwi|trigkey|"
           r"\bnipogi|blackview mp|lenovo thinkcentre (tiny|neo 50q)|hp (elite|pro) ?mini|dell optiplex micro|"
           r"raspberry pi \d|orange pi|\bn100\b|\bn150\b|\bn305\b")
