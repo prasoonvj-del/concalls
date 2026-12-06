@@ -71,6 +71,9 @@ SEEDS = {
                ("Firstpost Sports", "https://www.firstpost.com/commonfeeds/v1/mfp/rss/sports.xml"),
                ("News18 Cricket", "https://www.news18.com/commonfeeds/v1/eng/rss/cricket.xml")],
     "Tech": [("Geekman", "https://www.geekman.in/feed/")],
+    "Personal Finance": [("CardInsider", "https://www.cardinsider.com/blog/feed/"),
+                         ("Livemint Money", "https://www.livemint.com/rss/money"),
+                         ("ET Wealth", "https://economictimes.indiatimes.com/wealth/rssfeeds/837555174.cms")],
 }
 
 

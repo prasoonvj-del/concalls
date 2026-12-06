@@ -771,6 +771,12 @@ def build(conf=None, log_failed=True):
         pass
     if conf["google"]:
         feeds += google_feeds()
+    try:  # money feeds the source scout added (Personal Finance section)
+        import sources
+        have = {f["url"] for f in feeds}
+        feeds += [f for f in sources.added_feeds("Personal Finance") if f["url"] not in have]
+    except Exception as e:
+        say(f"  (scout feeds not added: {str(e)[:80]})")
     say(f"\nMorning brief: reading {len(feeds)} feeds (skipping folders: {', '.join(conf['skip']) or 'none'})")
     articles, failed = collect(feeds, conf["hours"])
     stories = group(articles)
@@ -907,6 +913,13 @@ def build(conf=None, log_failed=True):
             say(f"    failed: {why or 'incomplete answer'}")
         time.sleep(pool.pause)
 
+    try:  # source scout: which sources' money stories the Personal Finance write-up used
+        import sources
+        pf = by_cat.get("Personal Finance") or []
+        if pf and sections.get("Personal Finance"):
+            sources.record("Personal Finance", pf[:250], {str(i) for i in cited_ids(sections["Personal Finance"])}, SITES)
+    except Exception as e:
+        say(f"  (source scores not recorded: {str(e)[:80]})")
     big = ""
     now = dt.datetime.now(IST)
     label = now.strftime("%a %d %b %Y")

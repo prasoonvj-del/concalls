@@ -25,7 +25,7 @@ A free, automatic research site: https://prasoonvj-del.github.io/concalls/
 | `site_builder.py` | Turns `data/*.json` into `public/` (fingerprinted files) |
 | `web/app.js`, `web/app.css`, `web/index.html` | The site (plain JS, no build step) |
 | `models.py` | Which free model does which job; the monthly model check and the daily "still offered?" check |
-| `sources.py` | Source scout for Tech / Auto / Sports: scores sources by use, finds and grades new feeds weekly, retires unused ones |
+| `sources.py` | Source scout for Tech / Auto / Sports / Personal Finance (stricter bar): scores sources by use, finds and grades new feeds weekly, retires unused ones |
 | `tools/site_check.py` | After every update: the site in a real browser - errors, speed, file sizes; blocks a broken front page |
 | `tools/` | One-off tests and trials, run on GitHub by `.github/workflows/scout.yml` (by hand) |
 

@@ -2557,7 +2557,7 @@
     if (!S || !S.tabs) return "";
     const tabs = Object.entries(S.tabs).filter(([, t]) => (t.top || []).length || (t.added || []).length);
     if (!tabs.length) return "";
-    return `<div class="card"><h2>Sources <span class="m">Tech, Auto and Sports · scored on every update by how often the write-up uses a source's stories (last 30 days) · new sources looked for weekly${S.scouted ? ", last " + esc(S.scouted) : ""}</span></h2>
+    return `<div class="card"><h2>Sources <span class="m">Tech, Auto, Sports and Personal Finance · scored on every update by how often the write-up uses a source's stories (last 30 days) · new sources looked for weekly${S.scouted ? ", last " + esc(S.scouted) : ""}</span></h2>
       ${tabs.map(([tab, t]) => `<h3>${esc(tab)}</h3>
         <div class="m">Most used: ${(t.top || []).slice(0, 8).map((r) => `${esc(r[0])}${r[3] ? " <i>(added by the scout)</i>" : ""} <b>${r[2]}</b>/${r[1]}`).join(" · ") || "–"}</div>
         ${(t.added || []).length ? `<div class="m">On trial or added by the scout: ${t.added.map((a) => `${esc(a.name)} <span title="${esc(a.why || "")}">(since ${esc(a.since)})</span>`).join(" · ")}</div>` : ""}
