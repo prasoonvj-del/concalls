@@ -9,6 +9,14 @@ import sources as S  # noqa: E402
 
 tab = os.environ.get("SCOUT_ONLY") or "Sports"
 CANDS = {
+    "Personal Finance": ["https://www.cardexpert.in/feed/", "https://www.cardinsider.com/blog/feed/", "https://www.technofino.in/feed/",
+                         "https://www.wintwealth.com/blog/feed/", "https://www.livemint.com/rss/money",
+                         "https://www.business-standard.com/rss/finance/personal-finance-10303.rss",
+                         "https://economictimes.indiatimes.com/wealth/rssfeeds/837555174.cms", "https://freefincal.com/feed/",
+                         "https://www.basunivesh.com/feed/", "https://www.paisabazaar.com/blog/feed/",
+                         "https://www.bankbazaar.com/blog/feed/", "https://www.moneycontrol.com/rss/personalfinance.xml",
+                         "https://www.financialexpress.com/money/feed/", "https://www.thehindubusinessline.com/portfolio/personal-finance/feeder/default.rss",
+                         "https://www.goldenpi.com/blog/feed/", "https://www.gripinvest.in/blog/feed/"],
     "Sports": ["https://feeds.feedburner.com/ndtvsports-latest", "https://sportstar.thehindu.com/feeder/default.rss",
                "https://indianexpress.com/section/sports/feed/", "https://www.hindustantimes.com/feeds/rss/cricket/rssfeed.xml",
                "https://timesofindia.indiatimes.com/rssfeeds/4719148.cms", "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",

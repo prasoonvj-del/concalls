@@ -20,7 +20,10 @@ import concalls as C
 
 say = C.say
 FILE = C.DATA / "sources.json"
-TABS = ("Tech", "Auto", "Sports")
+TABS = ("Tech", "Auto", "Sports", "Personal Finance")
+# Personal Finance is held to a higher bar: quality over quantity
+BAR = {"Personal Finance": {"topic": 0.6, "india": 0.5, "cited": 2, "rate": 0.15}}
+DEFAULT_BAR = {"topic": 0.5, "india": 0.3, "cited": 1, "rate": 0.0}
 TOPIC = {
     "Tech": r"phone|smartphone|laptop|tablet|earbuds?|tws|headphone|speaker|soundbar|watch|tv\b|monitor|camera|"
             r"processor|chip|snapdragon|dimensity|android|ios|iphone|galaxy|pixel|oneplus|redmi|realme|vivo|oppo|iqoo|"
@@ -28,6 +31,12 @@ TOPIC = {
     "Auto": r"car|suv|sedan|hatchback|mpv|bike|motorcycle|scooter|\bev\b|electric|ex-showroom|bhp|mileage|range|"
             r"maruti|tata|mahindra|hyundai|kia|toyota|honda|skoda|volkswagen|mg\b|renault|nissan|bmw|mercedes|audi|"
             r"royal enfield|bajaj|tvs|hero|ather|ola|yamaha|suzuki|ktm|launch|review|drive",
+    "Personal Finance": r"credit card|debit card|reward points?|air ?miles|lounge|cashback|fixed deposit|\bfds?\b|"
+                        r"savings account|interest rate|small savings|ppf|epf|epfo|nps|sukanya|scss|senior citizen|"
+                        r"ncd|debenture|bond|t-bill|treasury bill|retail direct|mutual fund|\bnfo\b|sip\b|insurance|"
+                        r"term plan|health cover|premium|policy|income tax|\btds\b|itr|tax saving|80c|home loan|"
+                        r"personal loan|emi|upi|kyc|gold|sgb|reit|invit|pension|retire|budget|saving|invest|"
+                        r"travel offer|discount|sale\b",
     "Sports": r"cricket|ipl|bcci|test\b|odi|t20|wicket|innings|football|isl|fifa|hockey|badminton|tennis|chess|"
               r"kabaddi|olympic|athlet|match|tournament|league|cup\b|final|squad|score",
 }
@@ -190,7 +199,8 @@ def scout(opml, minutes=6):
             if tried > (dt.date.today() - dt.timedelta(days=60)).isoformat():
                 continue  # graded in the last 2 months
             seen, cited = totals(x)
-            if seen >= 3 and cited >= 1:
+            bar = BAR.get(tab, DEFAULT_BAR)
+            if seen >= 3 and cited >= bar["cited"] and cited / seen >= bar["rate"]:
                 cands.append((cited, seen, name, site))
         cands.sort(reverse=True)
         added = 0
@@ -203,7 +213,8 @@ def scout(opml, minutes=6):
                 d["events"].append({"at": today, "tab": tab, "act": "skipped", "name": name, "why": "no RSS feed found"})
                 continue
             g = grade(tab, url, body)
-            ok = g["n"] >= 5 and g["topic"] >= 0.5 and g["india"] >= (0.3 if tab != "Sports" else 0.2)
+            bar = BAR.get(tab, DEFAULT_BAR)
+            ok = g["n"] >= 5 and g["topic"] >= bar["topic"] and g["india"] >= (bar["india"] if tab != "Sports" else 0.2)
             why = (f"{g['n']} items in 2 weeks, {int(100 * g['topic'])}% on {tab.lower()}, {int(100 * g['india'])}% about India; "
                    f"the write-up used {cited} of its {seen} stories this month")
             if ok:
