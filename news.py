@@ -1022,13 +1022,16 @@ a short description (often missing) and how many outlets covered it.
 
 NUMBERS: write a figure (amount, %, price, date, count) only if it is in the cited story's title or summary. Never add numbers, dates or events from your own memory - if a story gives no figure, give none.
 Write in Markdown, using ONLY these stories. Put the ids after each point, like [12] or [12, 40].
-Merge duplicates, skip trivia and pure reviews unless they matter.
+Merge duplicates and skip trivia. Stories marked (Smartprix) are the reader's favourite reviews: always cover them.
 
 **In one line:** <the most important thing today>
 ### The big stories
 (4-6 bullets)
 ### Launches & products
 (bullets: what launched, by whom, price/positioning if given)
+### Reviews & comparisons
+(Smartprix reviews, first impressions and comparisons first: the vehicle or product, price if given, and the
+reviewer's verdict in one line. Skip on a sports page or if there are none.)
 ### The market angle
 (bullets: what this means for LISTED companies - name them - e.g. a launch, price cut, sales data,
 supply-chain or policy news. Skip if nothing relevant.)
@@ -1083,7 +1086,8 @@ finance news - another page covers that.
 ### Coming to India
 (bullets: confirmed India launch dates and India-specific leaks. Skip global rumours.)
 ### Reviews & comparisons
-(bullets: the product reviewed or compared - the verdict in one line - who it suits)
+(bullets: the product reviewed or compared - the verdict in one line - who it suits. Stories marked (Smartprix) are
+the reader's favourite reviews: list every one of them first.)
 ### Open source & free tools
 (bullets: what the tool does, what paid software it can replace, platform. Skip if none.)
 ### Mini PCs
@@ -1101,7 +1105,8 @@ Leave out any section that has nothing - never write a line saying nothing was f
 STORIES:
 """
 
-TECH_V = "tech-v4"  # bump when the Tech prompt changes: the cached write-up is redone
+TECH_V = "tech-v5"
+TAB_V = "tab-v2"  # the same for the Auto / Sports pages  # bump when the Tech prompt changes: the cached write-up is redone
 MINIPC = (r"(?i)mini[- ]?pcs?\b|\bnuc\b|beelink|minisforum|geekom|gmktec|acemagic|asus nuc|mac mini|chuwi|trigkey|"
           r"\bnipogi|blackview mp|lenovo thinkcentre (tiny|neo 50q)|hp (elite|pro) ?mini|dell optiplex micro|"
           r"raspberry pi \d|orange pi|\bn100\b|\bn150\b|\bn305\b")
@@ -1130,6 +1135,17 @@ def tech_kind(s):
     return next((k for k, rx in _TK if re.search(rx, t, re.I)), "News")
 
 
+SPX = re.compile(r"(?i)smartprix")
+CAR = re.compile(r"(?i)\b(car|suv|sedan|hatchback|mpv|bike|motorcycle|scooter|ev\b|electric suv|lakh|ex-showroom|bhp|"
+                 r"skoda|tata motors|mahindra|maruti|hyundai|kia|toyota|honda (alpha|city|amaze|elevate)|mg |nissan|jsw|"
+                 r"royal enfield|bajaj|tvs|hero|ather|ola electric|harley|ktm|yamaha|suzuki)")
+
+
+def from_smartprix(s):
+    """The reader's favourite reviews: Smartprix (his own feed list)."""
+    return any(SPX.search(x.get("name", "")) for x in s.get("sources", [])) or bool(SPX.search(s.get("link", "") or ""))
+
+
 def tech_score(s):
     """What this reader wants first: India launches with Indian prices, reviews / comparisons and open-source tools;
     then the rest. US-only prices and global leaks sink."""
@@ -1146,6 +1162,8 @@ def tech_score(s):
     sc -= 3 if usd else 0
     if re.search(CORP, t, re.I):
         sc -= 4
+    if from_smartprix(s):
+        sc += 6  # his favourite reviews come first
     return sc + min(s["outlets"], 4) * 0.5
 
 
@@ -1170,12 +1188,14 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset, backup=None):
     for i, s in enumerate(stories, 1):
         s["id"] = offset + i
     is_tech = "tech" in tab.lower()
-    if is_tech:
+    if is_tech:  # Smartprix's review feed also carries car reviews: those belong to Auto
+        stories = [s for s in stories if not (from_smartprix(s) and CAR.search(s["title"]) and not re.search(
+            r"(?i)phone|laptop|watch|tablet|speaker|earbud|tv\b|camera|pc\b", s["title"]))]
         for s in stories:
             s["kind"] = tech_kind(s)
         stories.sort(key=lambda s: (-tech_score(s), -s["when"].timestamp()))
     else:
-        stories.sort(key=lambda s: (-s["outlets"], -s["when"].timestamp()))
+        stories.sort(key=lambda s: (-from_smartprix(s), -s["outlets"], -s["when"].timestamp()))
     top = stories[:150]
     keys = [s["key"] for s in top]
     prev = cache["sections"].get("tab:" + tab)
@@ -1194,13 +1214,14 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset, backup=None):
             out.append(new)
         return "\n".join(out)
 
-    if prev and (not is_tech or prev.get("v") == TECH_V) and len(set(keys) - set(prev["keys"])) < max(8, 0.25 * len(keys)):
+    if prev and prev.get("v") == (TECH_V if is_tech else TAB_V) and len(set(keys) - set(prev["keys"])) < max(8, 0.25 * len(keys)):
         text = earlier()
         say(f"  little new - keeping the earlier {tab} digest")
     elif top:
         try:
             prompt = SPORTS_PROMPT if "sport" in tab.lower() else TECH_PROMPT if is_tech else TAB_PROMPT
             lines = [story_line(s) if not is_tech else story_line(s).replace("] ", f"] ({s['kind']}) ", 1) for s in top]
+            lines = [ln.replace("] ", "] (Smartprix) ", 1) if from_smartprix(s) else ln for ln, s in zip(lines, top)]
             head = prompt.format(tab=tab, n=len(top), hours=conf["hours"])
             try:
                 text = ask_fitted(pool, head, lines, label=f"{tab} digest")
@@ -1210,7 +1231,7 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset, backup=None):
                 text = ask_fitted(backup, head, lines, label=f"{tab} digest (backup)")
             if len(text.strip()) < 200:
                 raise C.AIError("the write-up came back empty")
-            cache["sections"]["tab:" + tab] = {"keys": keys, "text": text, "v": TECH_V if is_tech else "",
+            cache["sections"]["tab:" + tab] = {"keys": keys, "text": text, "v": TECH_V if is_tech else TAB_V,
                                                "idmap": {str(s["id"]): s["key"] for s in top}}
         except C.AIError as e:
             say(f"  {tab} digest failed: {e}")

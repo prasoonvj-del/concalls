@@ -164,6 +164,7 @@
       <outline type="rss" text="ET Auto" title="ET Auto" xmlUrl="https://auto.economictimes.indiatimes.com/rss/recentstories" />
     </outline>
     <outline text="Auto" title="Auto">
+      <outline type="rss" text="Smartprix Auto" title="Smartprix Auto" xmlUrl="https://www.smartprix.com/bytes/category/auto/feed" />
       <outline type="rss" text=" MotorOctane" title=" MotorOctane" xmlUrl="https://motoroctane.com/news/feed" />
       <outline type="rss" text="Auto ET NOW" title="Auto ET NOW" xmlUrl="https://www.etnownews.com/feeds/gns-etn-auto.xml" />
       <outline type="rss" text="Auto News in CNBCTV18" title="Auto News in CNBCTV18" xmlUrl="https://www.cnbctv18.com/commonfeeds/v1/cne/rss/auto.xml" />
