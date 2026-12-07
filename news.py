@@ -836,8 +836,18 @@ def as_bullets(text):
 def force_bullets(text):
     """Every news item is a bullet, whatever the model did: under a heading, a plain line of text (not a heading,
     table, list item or the one-line summary) becomes a bullet. Bullets make the page quick to read."""
+    # first re-join lines the model wrapped mid-sentence (a line that doesn't end a sentence continues on the next)
+    raw, lines = (text or "").split("\n"), []
+    for ln in raw:
+        st = ln.strip()
+        prev = lines[-1].rstrip() if lines else ""
+        if (st and prev and not re.match(r"^([-*•+]\s|\d+[.)]\s|#|\||>|```|\*\*in one line)", st, re.I)
+                and not re.search(r"[.!?:\]\)”\"']\**$", prev) and not re.match(r"^\s*(#|\||```)", prev)):
+            lines[-1] = prev + " " + st
+            continue
+        lines.append(ln)
     out, started = [], False
-    for ln in (text or "").split("\n"):
+    for ln in lines:
         st = ln.strip()
         if re.match(r"^#{2,4}\s", st):
             started = True
