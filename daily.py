@@ -753,7 +753,7 @@ def _health(conf):
         ist = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)
         H["runs"] = ([{"at": ist.strftime("%Y-%m-%d %H:%M"), "min": round((_t.time() - RUN_START) / 60),
                        "mode": "full" if conf.get("concalls") else "news", **{k: C.HEALTH[k] for k in ("ok", "fail", "quota", "kept")},
-                       "errors": C.HEALTH["errors"][:8]}] + H.get("runs", []))[:120]
+                       "errors": C.HEALTH["errors"][:8], "weak": C.HEALTH.get("weak", [])[:12]}] + H.get("runs", []))[:120]
         f.write_text(json.dumps(H, ensure_ascii=False), encoding="utf-8")
     except Exception as e:
         say(f"  (health record not written: {e})")

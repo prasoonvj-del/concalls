@@ -2643,6 +2643,9 @@
       ${siteCard(window.DESK_HEALTH || {})}
       ${sourcesCard((window.DESK_HEALTH || {}).sources)}
       ${modelsCard((window.DESK_HEALTH || {}).models)}
+      ${R.length && R[0].weak !== undefined ? `<div class="card"><h2>Write-up quality <span class="m">every section is measured after it's written - stories used, bullets explained in sentences, no repeats; a weak one is redone by the full-quality writer</span></h2>
+        ${(R[0].weak || []).length ? `<div class="m">Still weak after the latest update (${esc(R[0].at.slice(5))}):</div><ul class="list">${R[0].weak.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`
+          : `<div class="m">Latest update (${esc(R[0].at.slice(5))}): every section measured fine.</div>`}</div>` : ""}
       ${errs.length ? `<div class="card"><h2>What failed recently</h2>${errs.slice(0, 12).map((e) => `<div class="m st-e">${esc(e)}</div>`).join("")}</div>` : ""}
       <div class="card"><h2>Recent updates <span class="m">${R.length} recorded</span></h2><div class="tw"><table class="tt">
         <tr><th>Finished</th><th>Kind</th><th>Minutes</th><th>AI answers</th><th>AI failures</th><th>Allowances used up</th><th>Write-ups kept from before</th></tr>

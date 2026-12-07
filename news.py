@@ -55,8 +55,8 @@ with nothing worth saying.
 (3-6 bullets: each opens with a short **bold lead-in**, then 2-3 full sentences on what happened and why it
 matters for investors)
 ### Company news
-(one bullet per company with meaningful news, at most 8: **Company** - one or two full sentences on what happened
-and why it matters [ids])
+(one bullet per company with meaningful news NOT already covered above, at most 8: **Company** - one or two full
+sentences on what happened and why it matters [ids])
 ### Signals
 (two bullets in full sentences: **Positive:** ... and **Risks:** ...)
 
@@ -775,11 +775,13 @@ def drop_empty(text):
     lines = [ln for ln in (text or "").split("\n")
              if not re.match(r"(?i)^\s*[-*•]?\s*\(?(no|none|nothing)\b[^.\n]{0,60}\b(news|stories|updates|items|"
                              r"developments|announcements|reported|found|available)\b", ln)]
-    seen, kept = set(), []
+    seen, kept, recap = set(), [], False
     for ln in lines:  # a bullet whose stories were all used by an earlier bullet is a repeat: drop it
+        if re.match(r"^\s*#{2,4}\s", ln):  # Signals / what to watch / sectors to watch refer back on purpose
+            recap = bool(re.search(r"(?i)signal|watch|outlook|takeaway|stocks? in focus", ln))
         ids = set(re.findall(r"\d+", " ".join(re.findall(r"[\[【]([\d,\s、]+)[\]】]", ln))))
         bullet = re.match(r"^\s*[-*•]\s", ln)
-        if bullet and ids and ids <= seen:
+        if bullet and ids and ids <= seen and not recap and not re.match(r"(?i)^\s*[-*•]\s*\**(positive|negative|risks?)\b", ln):
             continue
         if bullet:  # (the one-line summary at the top doesn't count as a use)
             seen |= ids
@@ -792,6 +794,42 @@ def drop_empty(text):
             if not nxt or re.match(r"^\s*#{2,4}\s", nxt):
                 continue
         out.append(ln)
+    return "\n".join(out)
+
+
+def weak_brief(text, n_in):
+    """Measured quality of a section write-up (no AI). Returns the reason it's weak, or "" if it's fine:
+    uses too few of its stories, bullets that are fragments, or no bullets at all."""
+    if not text:
+        return ""
+    body = drop_empty(clean_ai(text))
+    bullets = [b for b in re.findall(r"(?m)^\s*[-*•]\s+(.+)$", body)]
+    if n_in >= 5 and not bullets:
+        return "no bullets"
+    used = cited_ids(body)
+    if n_in >= 30 and len(used) < max(6, 0.08 * n_in):
+        return f"uses {len(used)} of {n_in} stories"
+    words = [len(re.sub(r"\[[\d,\s]+\]|\*\*", "", b).split()) for b in bullets]
+    short = sum(1 for w in words if w < 12)
+    if len(bullets) >= 4 and short / len(bullets) > 0.4:
+        return f"{short} of {len(bullets)} bullets are fragments"
+    return ""
+
+
+def as_bullets(text):
+    """The big picture: a theme written as a paragraph starting with **Headline** becomes a bullet."""
+    lines, out, i = (text or "").split("\n"), [], 0
+    while i < len(lines):
+        ln = lines[i]
+        if re.match(r"^\s*\*\*[^*]{4,160}\*\*", ln) and not re.match(r"(?i)^\s*\*\*in one line", ln):
+            ln = "- " + ln.strip()
+            # "**Headline**" alone on its line: its text follows on the next line(s) - join them into the bullet
+            while re.fullmatch(r"- \*\*[^*]+\*\*[.:]?", ln.strip()) and i + 1 < len(lines) and lines[i + 1].strip() \
+                    and not re.match(r"^\s*([-*•#]|\*\*)", lines[i + 1]):
+                i += 1
+                ln = ln.rstrip() + ("" if re.search(r"[.:]\**\s*$", ln) else ":") + " " + lines[i].strip()
+        out.append(ln)
+        i += 1
     return "\n".join(out)
 
 
@@ -985,14 +1023,20 @@ def build(conf=None, log_failed=True):
             text = ask_fitted(C.Pool(quality=True) if c == "Personal Finance" else bulk, head, lines_c, label=c)
         except C.AIError as e:  # (QuotaOver included: the other writers below may still be free)
             why = str(e)
-        if not usable_brief(text) and rescues < MAX_RESCUES and time.time() < rescue_until:
-            # the everyday writers are used up or gave a poor answer: a full-quality writer does this one
+        weak = weak_brief(text, len(by_cat[c])) if usable_brief(text) else ""
+        if (not usable_brief(text) or weak) and rescues < MAX_RESCUES and time.time() < rescue_until:
+            # the everyday writers are used up, or the answer measured weak: a full-quality writer does this one
             rescues += 1
             try:
-                say(f"    {'empty or incomplete answer' if not why else why[:80]} - a full-quality writer takes it")
-                text = ask_fitted(C.Pool(quality=True), head, lines_c, label=c + " (full)")
+                say(f"    {weak or ('empty or incomplete answer' if not why else why[:80])} - a full-quality writer takes it")
+                again = ask_fitted(C.Pool(quality=True), head, lines_c, label=c + " (full)")
+                if usable_brief(again) and (not weak or not weak_brief(again, len(by_cat[c])) or not usable_brief(text)):
+                    text = again
             except C.AIError as e:
                 why = str(e)
+        weak = weak_brief(text, len(by_cat[c])) if usable_brief(text) else ""
+        if weak:
+            C.HEALTH.setdefault("weak", []).append(f"{c}: {weak}")
         if usable_brief(text):
             sections[c] = text
             ci = cited_ids(text)
@@ -1035,7 +1079,7 @@ def build(conf=None, log_failed=True):
                          flags=re.M | re.I).strip()
         except C.AIError as e:
             say(f"    failed: {e}")
-    big_html, big_from = md_html(big) if big else "", ""
+    big_html, big_from = md_html(as_bullets(big)) if big else "", ""
     if not big_html:  # AI out of quota: keep the latest big picture on show, saying which day it is from
         for f in sorted(BRIEF_DIR.glob("*.json"), reverse=True):
             try:
