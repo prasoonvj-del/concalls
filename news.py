@@ -775,6 +775,16 @@ def drop_empty(text):
     lines = [ln for ln in (text or "").split("\n")
              if not re.match(r"(?i)^\s*[-*•]?\s*\(?(no|none|nothing)\b[^.\n]{0,60}\b(news|stories|updates|items|"
                              r"developments|announcements|reported|found|available)\b", ln)]
+    seen, kept = set(), []
+    for ln in lines:  # a bullet whose stories were all used by an earlier bullet is a repeat: drop it
+        ids = set(re.findall(r"\d+", " ".join(re.findall(r"[\[【]([\d,\s、]+)[\]】]", ln))))
+        bullet = re.match(r"^\s*[-*•]\s", ln)
+        if bullet and ids and ids <= seen:
+            continue
+        if bullet:  # (the one-line summary at the top doesn't count as a use)
+            seen |= ids
+        kept.append(ln)
+    lines = kept
     out = []
     for i, ln in enumerate(lines):
         if re.match(r"^\s*#{2,4}\s", ln):
