@@ -582,6 +582,10 @@ def open_research(company, code, sector, start):
                 when = dt.datetime.strptime(d[5:16], "%d %b %Y")
             except ValueError:
                 continue
+            w = name.lower().split()
+            key = w[0] if len(w[0]) >= 7 or len(w) == 1 else " ".join(w[:2])  # "tilaknagar", "dilip buildcon"
+            if key not in t.lower().replace("-", " ").replace("’", "'"):
+                continue  # another company's crisis that only shares a word with this one
             past.append((when, f"- {when.strftime('%b %Y')}: {t} [{it.findtext('source') or ''}]"))
     except Exception:
         pass
