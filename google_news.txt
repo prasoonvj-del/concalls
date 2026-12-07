@@ -100,6 +100,8 @@ Google: Personal Finance | "corporate FD" OR "company FD" rates Bajaj Finance OR
 Google: Personal Finance | site:wintwealth.com OR "Wint Wealth" OR "Grip Invest" OR GoldenPi bonds
 Google: Personal Finance | "treasury bill" OR T-bill yield OR "RBI Retail Direct" OR "floating rate savings bond"
 Google: Personal Finance | senior citizen FD rates OR "senior citizen savings scheme" OR SCSS
+Google: Personal Finance | "NCD" tranche OR "public issue" coupon yield crore opens
+Google: Personal Finance | Adani Enterprises OR Muthoot OR IIFL OR "Shriram Finance" OR Edelweiss NCD issue
 Google: Personal Finance | travel offer OR "flight sale" OR "lounge access" credit card India
 Tab: Tech | "launched in India" smartphone OR earbuds OR speaker OR smartwatch price
 Tab: Tech | "price in India" launch phone OR TWS OR soundbar OR laptop

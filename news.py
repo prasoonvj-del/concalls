@@ -73,8 +73,8 @@ schemes, new insurance products, useful money apps, new and attractive investmen
 NUMBERS: write a figure (amount, %, price, date, count) only if it is in the cited story's title or summary. Never add numbers, dates or events from your own memory - if a story gives no figure, give none.
 Write in Markdown, using ONLY these stories - don't invent products, rates or numbers. After each point put the ids
 it comes from, like [12]. Merge stories about the same product. Skip market commentary, survey statistics,
-"how to" explainers with no news, and anything about a company's own business. Skip any heading with nothing
-under it. Name the bank / insurer / app and the actual numbers (fee, rate, reward rate, cover, deadline).
+"how to" explainers with no news, and anything about a company's own business. Each story goes under ONE heading only -
+never repeat an item under a second heading. Leave out any heading with nothing under it (never write "no news"). Name the bank / insurer / app and the actual numbers (fee, rate, reward rate, cover, deadline).
 
 **In one line:** <the single most useful thing in this list for him>
 ### Cards, rewards & travel
@@ -105,7 +105,26 @@ STYLE: one bullet point per news item, so items stand apart - but each bullet is
 STORIES:
 """
 
-PF_V = "pf-v5"
+PF_V = "pf-v6"
+# retail money products: always belong on the Personal Finance page too
+PF_PRODUCT = re.compile(r"(?i)\bncds?\b|non-convertible debenture|debenture issue|bond issue|public issue of (bonds|ncd)|"
+                        r"tranche [ivx\d]+ (of )?(ncd|bond)|corporate fd|company fd|fixed deposit|\bfd rates?\b|"
+                        r"special fd|senior citizen.{0,30}(rate|scheme|fd)|small savings|\bppf\b|sukanya|\bscss\b|"
+                        r"post office (scheme|deposit|rates?)|sovereign gold bond|\bsgb\b|t-bills?|treasury bills?|"
+                        r"rbi retail direct|floating rate savings bond|new fund offer|\bnfo\b|credit card (launch|"
+                        r"devaluation|reward|rules?|charges?|fee)|reward points|lounge access|\bepfo?\b|\bnps\b|"
+                        r"advance tax|itr filing|income tax (return|deadline|slab)")
+_PF_FOREIGN = re.compile(r"(?i)\b(u\.s\.|united states|uk|new zealand|australia|canada|kiwibank|ecb|federal reserve|fed\b|"
+                         r"dollar|bilt|chase|amex platinum|sapphire reserve|reddit)\b|\$\s?\d")
+
+
+def pf_indian(s):
+    """Keep a money story only if something in it is Indian; foreign-only items (Kiwibank, ECB, US card points) go."""
+    import sources
+    t = s["title"] + " " + (s.get("desc") or "")[:400]
+    if re.search(sources.INDIA, t, re.I) or PF_PRODUCT.search(t):
+        return True
+    return not _PF_FOREIGN.search(t)
 SEC_V = "bullets-v2"  # sector briefs: one bullet per item, each in full sentences (6 Dec 2026)
 
 BIG_PROMPT = """You are a senior Indian equity strategist. Below are today's section briefs ({date}), built from {n}
@@ -750,9 +769,25 @@ def clean_ai(text):
     return t
 
 
+def drop_empty(text):
+    """Models sometimes write "No relevant news found" under a heading instead of leaving it out: remove those
+    bullets, then any heading left with nothing under it."""
+    lines = [ln for ln in (text or "").split("\n")
+             if not re.match(r"(?i)^\s*[-*•]?\s*\(?(no|none|nothing)\b[^.\n]{0,60}\b(news|stories|updates|items|"
+                             r"developments|announcements|reported|found|available)\b", ln)]
+    out = []
+    for i, ln in enumerate(lines):
+        if re.match(r"^\s*#{2,4}\s", ln):
+            nxt = next((x for x in lines[i + 1:] if x.strip()), "")
+            if not nxt or re.match(r"^\s*#{2,4}\s", nxt):
+                continue
+        out.append(ln)
+    return "\n".join(out)
+
+
 def md_html(text):
     """Markdown -> HTML; [12, 40] become story chips the website makes clickable."""
-    h = C.md(clean_ai(text))
+    h = C.md(clean_ai(drop_empty(text)))
     return re.sub(r"\[(\d+(?:\s*,\s*\d+)*)\]",
                   lambda m: "".join(f'<a class="r" data-id="{n}">{int(n) % 100000}</a>' for n in re.findall(r"\d+", m.group(1))), h)
 
@@ -876,8 +911,18 @@ def build(conf=None, log_failed=True):
     by_cat = {}
     for s in relevant:
         by_cat.setdefault(s["category"], []).append(s)
+    # Personal Finance: retail money products are listed here too, whatever section the sorter filed them under
+    # (an NCD issue usually lands in "NBFC & Financial Services"); foreign / general reading is left out
+    pf = by_cat.setdefault("Personal Finance", [])
+    have = {id(x) for x in pf}
+    for x in relevant:
+        if id(x) not in have and PF_PRODUCT.search(x["title"] + " " + (x.get("desc") or "")[:300]):
+            pf.append(x)
+    by_cat["Personal Finance"] = [x for x in pf if pf_indian(x)] or pf
     for v in by_cat.values():
         v.sort(key=lambda s: (-s["importance"], -s["outlets"], -s["when"].timestamp()))
+    if not by_cat["Personal Finance"]:
+        del by_cat["Personal Finance"]
     cats = sorted(by_cat, key=lambda c: -len(by_cat[c]))
     say(f"  {len(relevant)} market-relevant stories in {len(cats)} sectors/topics "
         f"({len(stories) - len(relevant)} set aside as not market-relevant).")
@@ -926,8 +971,8 @@ def build(conf=None, log_failed=True):
                                                                                   hours=conf["hours"])
         lines_c = [story_line(s) for s in by_cat[c][:250]]
         text, why = "", ""
-        try:
-            text = ask_fitted(bulk, head, lines_c, label=c)
+        try:  # Personal Finance is read closely: full-quality writer first (one request per update)
+            text = ask_fitted(C.Pool(quality=True) if c == "Personal Finance" else bulk, head, lines_c, label=c)
         except C.AIError as e:  # (QuotaOver included: the other writers below may still be free)
             why = str(e)
         if not usable_brief(text) and rescues < MAX_RESCUES and time.time() < rescue_until:
