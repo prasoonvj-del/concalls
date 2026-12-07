@@ -55,6 +55,11 @@ what is hard to copy (cost, approvals, technology, brand, contracts, distributio
 - capacity utilisation and capex already spent (operating leverage), margins vs its closest peers
 - the bigger themes it supplies (EV, grid, BESS, data centres, defence, China+1, ...) and what share of revenue
   comes from them - including when it sits a layer or two below the well-known players of that theme
+### Crisis and comeback (only if it happened - any time in its history, not just the last two years)
+if the company ever came close to collapse - loan defaults, debt restructuring (CDR / one-time settlement),
+insolvency (NCLT / IBC), years of losses, rating downgrades to default, a promoter or governance crisis, a near-fatal
+shock - when and why it happened, how close it came (debt, losses, defaults with numbers), and how it recovered:
+asset sales, debt cut from Rs X to Rs Y, new products or markets, new management or investors, with dates
 ### What happened, {start} to today (time order)
 capacity coming on stream, approvals, big orders won or lost, new products, competition (imports, dumping, new
 entrants), raw-material or price cycles, demand shifts, regulation and government schemes, management or governance
@@ -93,6 +98,7 @@ doesn't support rather than filling it with generalities.
 - **Scale:** latest annual revenue, capacity and how full it is, plants or network
 - **Industry and position:** how the industry works, its rank or market share, how many serious competitors (India and global), the main listed ones
 - **Why it's hard to replace:** the specific barrier - qualification time, approvals, switching cost, technology, cost position, brand or distribution - with numbers where found
+- **Crisis and comeback:** only if it ever came close to collapse (defaults, debt restructuring, insolvency, years of losses, a near-fatal shock) - when and why, how close it came (with numbers), and how it recovered (debt cut from Rs X to Rs Y, asset sales, new business or management), with dates. Leave this bullet out entirely if there was no such phase
 - **Themes it rides:** the bigger themes it supplies and how (e.g. "a BESS play one layer below the battery makers") and roughly what share of revenue they are; skip if none
 - **Key risks:** 2-3, specific - include how it could go wrong as an investment (the runway runs out, the market is small, the cycle is shallow), not only business risks
 - **What to track:** 2-3 business numbers that drive its value
@@ -613,14 +619,15 @@ def tavily_research(company, code, sector, start, research_prompt):
     and our own filings - into the same sourced fact sheet Groq would have made."""
     import requests
     key = os.environ.get("TAVILY_API_KEY", "").strip()
-    if not key or not _tavily_budget(5):
+    if not key or not _tavily_budget(6):
         return None, ""
     name = short_name(company)
     queries = [(f"{name} business segments revenue share products customers", "general"),
                (f"{name} market share competitors industry India", "general"),
                (f"{name} value chain technology approvals customers switching", "general"),
                (f"{name} capacity expansion order guidance", "news"),
-               (f"{name} results analyst view risks", "news")]
+               (f"{name} results analyst view risks", "news"),
+               (f"{name} debt restructuring default crisis turnaround history", "general")]
     pages, urls = [], []
     for q, topic in queries:
         try:
@@ -663,6 +670,16 @@ def _record(code, name):
         return timeline.context(code=code, name=name, limit=20) or "(nothing yet)"
     except Exception:
         return "(nothing yet)"
+
+
+CRISIS = re.compile(r"(?i)debt restructur|\bcdr\b|one[- ]time settlement|\bots\b|insolven|\bnclt\b|\bibc\b|"
+                    r"\bdefault(ed|s)?\b|near[- ]bankrupt|bankrupt|turnaround|turned around|revival|stressed|"
+                    r"deleverag|debt-free after|losses for \d|lenders (took|converted)|corporate debt")
+
+
+def crisis_hint(x):
+    """Does what we already wrote about it suggest a past crisis worth telling? (rewrite those first)"""
+    return bool(CRISIS.search((x.get("biz") or "") + " " + (x.get("html") or "")))
 
 
 def _fame(latest):
@@ -726,8 +743,8 @@ def step(mode="full", hard_stop=None):
             return True
         if not s1 or s1.get("v", 1) < 4:  # v4 = written with web search
             return True
-        if s1.get("v", 4) < 7 and s1.get("status") == "ok" and code in big:  # v7 = value chain and edge, big names first
-            return True
+        if s1.get("v", 4) < 8 and s1.get("status") == "ok" and (code in big or crisis_hint(s1)):
+            return True  # v8 = crisis and comeback; companies with a past crisis and the big names first
         if s1.get("v", 4) < 6 and s1.get("status") == "ok":  # v6 = researched facts, written by the best writer
             return True
         if s1.get("status") == "no-price":
@@ -743,7 +760,9 @@ def step(mode="full", hard_stop=None):
     todo = [c for code, c in latest.items() if due(code, c) and fails.get(code) != today.isoformat()]
     fame = fame0
     todo.sort(key=lambda c: (c["code"] in asked, any(w in c["company"].lower() for w in watch),
-                             fame.get(c["code"], 0) + (0.5 if c["code"] not in store else 0), c["date"]), reverse=True)
+                             fame.get(c["code"], 0) + (0.5 if c["code"] not in store else 0)
+                             + (1.0 if crisis_hint(store.get(c["code"]) or {}) and (store.get(c["code"]) or {}).get("v", 0) < 8 else 0),
+                             c["date"]), reverse=True)
     if mode == "request":
         todo = [c for c in todo if c["code"] in asked]
     write_meta(store, latest, todo, n_max)
@@ -859,7 +878,7 @@ def step(mode="full", hard_stop=None):
             text = text.replace(m.group(0), "")
         store[code] = {"status": "ok", "at": today.isoformat(), "call_date": c["date"], "company": c["company"], "sym": sym,
                        "one": one, "html": C.md(text), "biz": C.md(biz) if biz else "", "pts": pts, "moves": moves,
-                       "sources": src[:300], "v": 7,
+                       "sources": src[:300], "v": 8,
                        "model": used}
         flags = check_claims(body.split("Markdown, plain and specific")[0], (biz or "") + "\n" + text)
         if flags is not None:

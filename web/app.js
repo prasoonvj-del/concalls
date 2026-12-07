@@ -1538,9 +1538,8 @@
         <div class="m">✓ = its own latest concall talks about it</div></div>`;
     })();
     const bizHtml = story && story.biz ? story.biz.replace(/<(p|h\d)>\s*(<strong>)?\s*PART\s*2\b[\s\S]*$/i, "").replace(/<(p|h\d)>\s*(<strong>)?\s*PART\s*1\b[^<]*(<\/strong>)?\s*<\/\1>/i, "") : "";
-    const mixHtml = await bizMix(call);
-    const bizCard = story && story.biz ? `<div class="card md bizc"><h2>The business <span class="m">what it does, where it stands, its edge · ${esc(story.at)}</span></h2>${mixHtml}<div id="bizb">${bizHtml}</div></div>`
-      : mixHtml ? `<div class="card md bizc"><h2>The business</h2>${mixHtml}<div class="m">The full business profile comes with "the story so far".</div></div>`
+    // (the revenue split is in the peer comparison further down the page - not repeated here)
+    const bizCard = story && story.biz ? `<div class="card md bizc"><h2>The business <span class="m">what it does, where it stands, its edge · ${esc(story.at)}</span></h2><div id="bizb">${bizHtml}</div></div>`
       : story && bsCode ? `<div class="card"><h2>The business</h2><div class="m">The business profile comes with the next refresh of "the story so far" for this company${isOwner() ? ` - <a href="${requestLink(bsCode, story.company)}" target="_blank" rel="noopener">write it now</a>` : ""}.</div></div>` : "";
     const storyCard = story ? `<div class="card md"><h2>The story so far <span class="m">last 2 years · what changed in the business, and how the stock was re-valued</span></h2>
         ${story.one ? `<p><b>${esc(story.one)}</b></p>` : ""}<div id="bspx"></div>
