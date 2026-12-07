@@ -1120,7 +1120,7 @@
     const deep = deepOf(rds);
     view.innerHTML = `
       <h1>Morning brief</h1>
-      <div class="sub">${esc(b.label)} · last ${b.hours}h · ${fmt(st.articles)} articles from ${plural(st.sources, "source")} → ${plural(st.relevant, "market story")} · built ${esc(b.built.slice(11, 16))}</div>
+      <div class="sub">${esc(b.label)} · last ${b.hours}h · ${fmt(st.articles)} articles from ${plural(st.sources, "source")} → ${plural(st.relevant, "market story")} · news up to ${esc(b.built.slice(11, 16))}${b.site_at && b.site_at !== b.built.slice(11, 16) ? ` · updated on the site ${esc(b.site_at)}` : ""}</div>
       ${dateNav(date)}
       ${b.big ? `<div class="card md bigcard"><h2>The big picture${b.bigFrom ? ` <span class="m">from the ${esc(b.bigFrom)} brief - today's is written once the AI is free</span>` : ""}</h2><div id="bigp">${b.big}</div></div>` : ""}
       ${top.length ? `<div class="card"><h2>Top stories, explained <span class="m">${top.length} that matter most today</span></h2><div class="xgrid" id="topx">${top.map((t) => {

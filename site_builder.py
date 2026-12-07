@@ -389,6 +389,8 @@ def build(quiet=False):
                 t["html"], t2, n2 = factcheck.mark(t["html"], seen_stories)
                 t1, n1 = t1 + t2, n1 + n2
         b["figcheck"] = [t1, n1]
+        if f == files[-1]:  # when this page went live (the brief's own "built" time is when its news was collected)
+            b["site_at"] = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).strftime("%H:%M")
         if f == files[-1]:
             print(f"  figure check (latest brief): {t1} figures, {n1} not in the news they cite - marked on the page")
         for st in b["stories"] + [x for t in b.get("tabs", []) for x in t.get("stories", [])]:
