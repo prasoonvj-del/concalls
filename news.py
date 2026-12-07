@@ -833,9 +833,24 @@ def as_bullets(text):
     return "\n".join(out)
 
 
+def force_bullets(text):
+    """Every news item is a bullet, whatever the model did: under a heading, a plain line of text (not a heading,
+    table, list item or the one-line summary) becomes a bullet. Bullets make the page quick to read."""
+    out, started = [], False
+    for ln in (text or "").split("\n"):
+        st = ln.strip()
+        if re.match(r"^#{2,4}\s", st):
+            started = True
+        elif (started and st and not re.match(r"^([-*•+]\s|\d+[.)]\s|\||>|```)", st)
+              and not re.match(r"(?i)^\**in one line", st) and len(st.split()) >= 5):
+            ln = "- " + st
+        out.append(ln)
+    return "\n".join(out)
+
+
 def md_html(text):
     """Markdown -> HTML; [12, 40] become story chips the website makes clickable."""
-    h = C.md(clean_ai(drop_empty(text)))
+    h = C.md(clean_ai(drop_empty(force_bullets(as_bullets(text)))))
     return re.sub(r"\[(\d+(?:\s*,\s*\d+)*)\]",
                   lambda m: "".join(f'<a class="r" data-id="{n}">{int(n) % 100000}</a>' for n in re.findall(r"\d+", m.group(1))), h)
 
@@ -1079,7 +1094,7 @@ def build(conf=None, log_failed=True):
                          flags=re.M | re.I).strip()
         except C.AIError as e:
             say(f"    failed: {e}")
-    big_html, big_from = md_html(as_bullets(big)) if big else "", ""
+    big_html, big_from = md_html(big) if big else "", ""
     if not big_html:  # AI out of quota: keep the latest big picture on show, saying which day it is from
         for f in sorted(BRIEF_DIR.glob("*.json"), reverse=True):
             try:
