@@ -98,7 +98,7 @@ doesn't support rather than filling it with generalities.
 - **Scale:** latest annual revenue, capacity and how full it is, plants or network
 - **Industry and position:** how the industry works, its rank or market share, how many serious competitors (India and global), the main listed ones
 - **Why it's hard to replace:** the specific barrier - qualification time, approvals, switching cost, technology, cost position, brand or distribution - with numbers where found
-- **Crisis and comeback:** only if it ever came close to collapse (defaults, debt restructuring, insolvency, years of losses, a near-fatal shock) - when and why, how close it came (with numbers), and how it recovered (debt cut from Rs X to Rs Y, asset sales, new business or management), with dates. Leave this bullet out entirely if there was no such phase
+- **Crisis and comeback:** only if the BUSINESS ever came close to collapse (loan defaults, debt restructuring, insolvency, years of losses, a near-fatal shock) - when and why, how close it came (with numbers), and how it recovered (debt cut from Rs X to Rs Y, asset sales, new business or management), with dates. A fall in the share price is not a crisis. Leave this bullet out entirely if the material shows no such phase
 - **Themes it rides:** the bigger themes it supplies and how (e.g. "a BESS play one layer below the battery makers") and roughly what share of revenue they are; skip if none
 - **Key risks:** 2-3, specific - include how it could go wrong as an investment (the runway runs out, the market is small, the cycle is shallow), not only business risks
 - **What to track:** 2-3 business numbers that drive its value
@@ -570,6 +570,24 @@ def open_research(company, code, sector, start):
                 heads.append((d and dt.datetime.strptime(d[5:16], "%d %b %Y") if d else dt.datetime.min, f"- {dd}: {t} [{src}]"))
         except Exception:
             continue
+    past = []
+    try:  # any year: a past crisis (defaults, restructuring, insolvency) and how it recovered
+        q = (f'"{name}" (debt restructuring OR CDR OR default OR insolvency OR NCLT OR "one-time settlement" OR '
+             f'lenders OR turnaround OR revival OR "debt-free")')
+        r = requests.get("https://news.google.com/rss/search", headers=H, timeout=20,
+                         params={"q": q, "hl": "en-IN", "gl": "IN", "ceid": "IN:en"})
+        for it in ET.fromstring(r.content).iter("item"):
+            t, d = it.findtext("title") or "", it.findtext("pubDate") or ""
+            try:
+                when = dt.datetime.strptime(d[5:16], "%d %b %Y")
+            except ValueError:
+                continue
+            past.append((when, f"- {when.strftime('%b %Y')}: {t} [{it.findtext('source') or ''}]"))
+    except Exception:
+        pass
+    if past:
+        out.append("### Past troubles and recovery (Google News, any year, oldest first)\n"
+                   + "\n".join(ln for _, ln in sorted(past)[:60]))
     seen, lines = set(), []
     for _, ln in sorted(heads, key=lambda x: x[0]):
         k = re.sub(r"\W+", "", ln.lower())[:70]
