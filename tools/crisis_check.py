@@ -7,5 +7,5 @@ import backstory as B  # noqa: E402
 
 for name, code in (("Tilaknagar Industries Ltd", "507205"), ("Dilip Buildcon Ltd", "540047")):
     facts, src = B.open_research(name, code, "", "Dec 2024")
-    part = facts.split("### Past troubles")[1][:2500] if facts and "### Past troubles" in facts else "(none found)"
-    print(f"\n== {name}\n### Past troubles{part}")
+    part = facts.split("### Past tough phases")[1][:2500] if facts and "### Past troubles" in facts else "(none found)"
+    print(f"\n== {name}\n### Past tough phases{part}")

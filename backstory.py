@@ -55,11 +55,11 @@ what is hard to copy (cost, approvals, technology, brand, contracts, distributio
 - capacity utilisation and capex already spent (operating leverage), margins vs its closest peers
 - the bigger themes it supplies (EV, grid, BESS, data centres, defence, China+1, ...) and what share of revenue
   comes from them - including when it sits a layer or two below the well-known players of that theme
-### Crisis and comeback (only if it happened - any time in its history, not just the last two years)
-if the company ever came close to collapse - loan defaults, debt restructuring (CDR / one-time settlement),
-insolvency (NCLT / IBC), years of losses, rating downgrades to default, a promoter or governance crisis, a near-fatal
-shock - when and why it happened, how close it came (debt, losses, defaults with numbers), and how it recovered:
-asset sales, debt cut from Rs X to Rs Y, new products or markets, new management or investors, with dates
+### Tough phase and turnaround (only if it happened - any time in its history, not just the last two years)
+a painful phase in the BUSINESS and how it came out of it: heavy debt or loan defaults, debt restructuring (CDR /
+one-time settlement), insolvency (NCLT / IBC), years of losses, a failed expansion or acquisition, a business line
+shut or sold, a governance or promoter crisis - and the turnaround: debt cut from Rs X to Rs Y, assets sold, a new
+strategy, products or markets, new management or investors, cost cuts - with dates and numbers
 ### What happened, {start} to today (time order)
 capacity coming on stream, approvals, big orders won or lost, new products, competition (imports, dumping, new
 entrants), raw-material or price cycles, demand shifts, regulation and government schemes, management or governance
@@ -98,7 +98,7 @@ doesn't support rather than filling it with generalities.
 - **Scale:** latest annual revenue, capacity and how full it is, plants or network
 - **Industry and position:** how the industry works, its rank or market share, how many serious competitors (India and global), the main listed ones
 - **Why it's hard to replace:** the specific barrier - qualification time, approvals, switching cost, technology, cost position, brand or distribution - with numbers where found
-- **Crisis and comeback:** only if the BUSINESS ever came close to collapse (loan defaults, debt restructuring, insolvency, years of losses, a near-fatal shock) - when and why, how close it came (with numbers), and how it recovered (debt cut from Rs X to Rs Y, asset sales, new business or management), with dates. A fall in the share price is not a crisis. Leave this bullet out entirely if the material shows no such phase
+- **Tough phase and turnaround:** only if the BUSINESS went through real pain - heavy debt or defaults, restructuring, years of losses, a failed expansion, a business shut or sold, a governance crisis - say when and why, how bad it got (with numbers), and what it changed to turn around (debt cut from Rs X to Rs Y, assets sold, new strategy, products or management), with dates, and where it stands now. A fall in the share price is not a tough phase. Leave this bullet out entirely if the material shows no such phase
 - **Themes it rides:** the bigger themes it supplies and how (e.g. "a BESS play one layer below the battery makers") and roughly what share of revenue they are; skip if none
 - **Key risks:** 2-3, specific - include how it could go wrong as an investment (the runway runs out, the market is small, the cycle is shallow), not only business risks
 - **What to track:** 2-3 business numbers that drive its value
@@ -573,7 +573,8 @@ def open_research(company, code, sector, start):
     past = []
     try:  # any year: a past crisis (defaults, restructuring, insolvency) and how it recovered
         q = (f'"{name}" (debt restructuring OR CDR OR default OR insolvency OR NCLT OR "one-time settlement" OR '
-             f'lenders OR turnaround OR revival OR "debt-free")')
+             f'lenders OR turnaround OR revival OR "debt-free" OR losses OR restructuring OR "new strategy" OR '
+             f'"sells stake" OR divest OR exit OR deleverage)')
         r = requests.get("https://news.google.com/rss/search", headers=H, timeout=20,
                          params={"q": q, "hl": "en-IN", "gl": "IN", "ceid": "IN:en"})
         for it in ET.fromstring(r.content).iter("item"):
@@ -590,7 +591,7 @@ def open_research(company, code, sector, start):
     except Exception:
         pass
     if past:
-        out.append("### Past troubles and recovery (Google News, any year, oldest first)\n"
+        out.append("### Past tough phases and turnarounds (Google News, any year, oldest first)\n"
                    + "\n".join(ln for _, ln in sorted(past)[:60]))
     seen, lines = set(), []
     for _, ln in sorted(heads, key=lambda x: x[0]):
@@ -649,7 +650,7 @@ def tavily_research(company, code, sector, start, research_prompt):
                (f"{name} value chain technology approvals customers switching", "general"),
                (f"{name} capacity expansion order guidance", "news"),
                (f"{name} results analyst view risks", "news"),
-               (f"{name} debt restructuring default crisis turnaround history", "general")]
+               (f"{name} debt losses restructuring strategy change turnaround history", "general")]
     pages, urls = [], []
     for q, topic in queries:
         try:
@@ -696,7 +697,9 @@ def _record(code, name):
 
 CRISIS = re.compile(r"(?i)debt restructur|\bcdr\b|one[- ]time settlement|\bots\b|insolven|\bnclt\b|\bibc\b|"
                     r"\bdefault(ed|s)?\b|near[- ]bankrupt|bankrupt|turnaround|turned around|revival|stressed|"
-                    r"deleverag|debt-free after|losses for \d|lenders (took|converted)|corporate debt")
+                    r"deleverag|debt-free after|losses for \d|lenders (took|converted)|corporate debt|"
+                    r"restructur|divest|exit(ed)? (the|its) |strategy (shift|change|reset)|loss-making|"
+                    r"return(ed)? to profit|back to profit|monetis|asset sales?")
 
 
 def crisis_hint(x):
