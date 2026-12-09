@@ -218,7 +218,7 @@ def step(lib, pool=None, limit=15, deadline=None):
             skipped += 1
             continue
         try:
-            raw, _ = pool.ask(PROMPT.format(company=c["company"], sector=c.get("sector", ""), material=mat[:14000]),
+            raw, _ = pool.ask(PROMPT.format(company=c["company"], sector=c.get("sector") or c["summary"].split("/")[1], material=mat[:14000]),
                               label=f"rising: {c['company'][:30]}")
             m = re.search(r"\{.*\}", raw or "", re.S)
             js = json.loads(m.group(0)) if m else {}
@@ -232,7 +232,8 @@ def step(lib, pool=None, limit=15, deadline=None):
         items = clean(js, mat, F.get(c["code"]))
         hist = old.get("hist") or {}
         hist[c.get("quarter", "")] = items
-        cos[c["code"]] = {"k": key(c), "company": c["company"], "q": c.get("quarter", ""), "sector": c.get("sector", ""),
+        sec = c.get("sector") or (c["summary"].split("/")[1] if c["summary"].count("/") >= 2 else "")
+        cos[c["code"]] = {"k": key(c), "company": c["company"], "q": c.get("quarter", ""), "sector": sec,
                           "items": items, "hist": dict(sorted(hist.items(), key=lambda kv: _qkey(kv[0]))[-8:])}
         if read % 5 == 0:
             FILE.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
