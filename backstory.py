@@ -132,7 +132,9 @@ End with one line: Sources: <3-5 site names from the research notes that you rel
 
 CHECK = """Below is MATERIAL (research notes from the web, our concall notes, our record, share prices) and a TEXT written
 only from it. List every factual claim in the TEXT - a number, date, name, plant, order, market share, event - that the
-MATERIAL does not support. Ignore opinions, wording and price moves that match the price data.
+MATERIAL does not support. Ignore opinions, wording and price moves that match the price data. Be strictest with the "Tough phase and
+turnaround" bullet: every event in it (restructuring, asset or brand sales, management changes, debt figures, dates)
+must be in the MATERIAL - list each one that isn't.
 Answer one claim per line starting with "- ", quoting the claim briefly, or exactly NONE if everything is supported.
 
 MATERIAL:
@@ -140,6 +142,26 @@ MATERIAL:
 
 TEXT:
 {text}"""
+
+
+def figure_flags(material, text):
+    """No AI: sentences of the TEXT with a figure that appears nowhere in the MATERIAL (rounding allowed; years, FY
+    labels and dates ignored). These are deleted like the second model's flags."""
+    import factcheck as F
+    src = F._nums(material.replace(",", ""))
+    plain = re.sub(r"<[^>]+>", " ", text or "")
+    out = []
+    for sent in re.split(r"(?<=[.;])\s+|\n", plain):
+        bad = []
+        for m in F.NUM.finditer(sent):
+            if F._skip(sent, m):
+                continue
+            v = F._val(m.group(0).replace(",", ""))
+            if v is not None and not F._ok(v, src):
+                bad.append(m.group(0))
+        if bad and len(sent.strip()) > 12:
+            out.append(f'"{sent.strip()[:180]}" - figure {", ".join(bad[:3])} not in the material')
+    return out[:12]
 
 
 def check_claims(material, text):
@@ -620,15 +642,16 @@ TAVILY_USE = C.DATA / "tavily_usage.json"
 TAVILY_MONTH, TAVILY_DAY = 950, 45  # free plan: 1,000 searches a month
 
 
-def _tavily_budget(n):
-    """True (and the use counted) if n more Tavily searches fit this month's and today's allowance."""
+def _tavily_budget(n, requested=False):
+    """True (and the use counted) if n more Tavily searches fit this month's and today's allowance. A story the
+    owner asked for may use 18 more a day (3 companies) - it should get the full research, not the free fallback."""
     today = dt.date.today()
     try:
         u = json.loads(TAVILY_USE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         u = {}
     m, d = today.strftime("%Y-%m"), today.isoformat()
-    if u.get(m, 0) + n > TAVILY_MONTH or u.get(d, 0) + n > TAVILY_DAY:
+    if u.get(m, 0) + n > TAVILY_MONTH or u.get(d, 0) + n > TAVILY_DAY + (18 if requested else 0):
         return False
     u = {k: v for k, v in u.items() if k.startswith(m)}
     u[m], u[d] = u.get(m, 0) + n, u.get(d, 0) + n
@@ -636,13 +659,13 @@ def _tavily_budget(n):
     return True
 
 
-def tavily_research(company, code, sector, start, research_prompt):
+def tavily_research(company, code, sector, start, research_prompt, requested=False):
     """When Groq's web search is used up: 5 Tavily searches (free plan, 1,000 a month) aimed at the business, its
     position and value chain, and what happened; then the best writer turns the pages - plus Wikipedia, Google News
     and our own filings - into the same sourced fact sheet Groq would have made."""
     import requests
     key = os.environ.get("TAVILY_API_KEY", "").strip()
-    if not key or not _tavily_budget(6):
+    if not key or not _tavily_budget(6, requested):
         return None, ""
     name = short_name(company)
     queries = [(f"{name} business segments revenue share products customers", "general"),
@@ -849,7 +872,7 @@ def step(mode="full", hard_stop=None):
                     search_down = True
                     say("  Groq's web search isn't available - Tavily next, then Wikipedia, Google News and our filings")
         if facts is None:
-            facts, src = tavily_research(c["company"], code, args["sector"], start, research)
+            facts, src = tavily_research(c["company"], code, args["sector"], start, research, requested=code in asked)
             used = "Tavily search"
             if facts:
                 say(f"  {c['company']}: researched with Tavily")
@@ -905,7 +928,11 @@ def step(mode="full", hard_stop=None):
                        "one": one, "html": C.md(text), "biz": C.md(biz) if biz else "", "pts": pts, "moves": moves,
                        "sources": src[:300], "v": 8,
                        "model": used}
-        flags = check_claims(body.split("Markdown, plain and specific")[0], (biz or "") + "\n" + text)
+        material = body.split("Markdown, plain and specific")[0]
+        flags = check_claims(material, (biz or "") + "\n" + text)
+        figs = figure_flags(material, (biz or "") + "\n" + text)  # code check: every figure must be in the material
+        if figs:
+            flags = (flags or []) + [f for f in figs if f not in (flags or [])]
         if flags is not None:
             store[code]["check"] = flags
             if flags:
