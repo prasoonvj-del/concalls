@@ -152,6 +152,8 @@ def figure_flags(material, text):
     plain = re.sub(r"<[^>]+>", " ", text or "")
     out = []
     for sent in re.split(r"(?<=[.;])\s+|\n", plain):
+        if re.search(r"(?i)\b(stock|shares?|share price|rall(y|ied)|re-?rat|52-week|2-year (high|low)|from (the )?(\w+ )?(high|low)|correction)\b", sent):
+            continue  # price moves are worked out from the real price series, not quoted from the research
         bad = []
         for m in F.NUM.finditer(sent):
             if F._skip(sent, m):
