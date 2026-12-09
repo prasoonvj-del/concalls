@@ -1,0 +1,163 @@
+{
+ "532978": {
+  "company": "Bajaj Finserv Ltd",
+  "q": "Q2 FY27",
+  "sector": "",
+  "items": [
+   {
+    "n": "Bajaj Markets",
+    "what": "Digital financial marketplace offering loans, insurance, and investment products through partner network to retail customers.",
+    "quote": "Operating Revenue ₹120 crore, up 45% YoY; quarterly breakeven target Q4 FY27",
+    "rev": 120.0,
+    "growth": 45.0,
+    "period": "Q2 FY27",
+    "target": "Quarterly breakeven by Q4 FY27, full-year breakeven by FY28; ₹30,000 Cr+ annual disbursals by FY2031",
+    "tags": [
+     "fast growth",
+     "target set"
+    ],
+    "score": 24.5
+   },
+   {
+    "n": "Bajaj AMC",
+    "what": "Asset management company offering mutual funds and investment products to retail and institutional investors.",
+    "quote": "Bajaj AMC AUM: ₹35,760 crore, up 24% YoY; SIP folios +41% YoY",
+    "growth": 24.0,
+    "period": "Q2 FY27",
+    "target": "Break-even at ₹90,000–1 lakh crore AUM, likely FY2029",
+    "tags": [
+     "target set"
+    ],
+    "score": 12.4
+   },
+   {
+    "n": "ALTs",
+    "what": "Alternative investment platform offering portfolio management services and real estate alternative investment funds to high-net-worth investors.",
+    "quote": "ALTs business operational: PMS launched, real estate AIF first close completed",
+    "period": "Q2 FY27",
+    "target": "Sponsor capital ~₹1,100 crore in another year",
+    "tags": [
+     "target set"
+    ],
+    "score": 10.0
+   }
+  ]
+ },
+ "532725": {
+  "company": "Solar Industries India Ltd",
+  "q": "Q2 FY27",
+  "sector": "",
+  "items": [
+   {
+    "n": "Defense",
+    "what": "Defense segment manufacturing ammunition, rockets, missiles, and loitering munitions for Indian Army and export customers",
+    "quote": "defence revenue rose from 9% (FY24) to 18% (FY25) to 29% of quarterly mix (Q2 FY27)",
+    "rev": 1002.0,
+    "pct": 29.0,
+    "period": "Q2 FY27",
+    "margin": "Defence components ≈30% of total product cost but add 10-12% margin uplift over explosives",
+    "target": "Defense revenue target INR 4,500 cr for FY27",
+    "tags": [
+     "target set",
+     "now sizeable"
+    ],
+    "score": 20.0
+   },
+   {
+    "n": "155mm artillery shells",
+    "what": "155mm artillery shells production for domestic and international markets",
+    "quote": "155mm intermediate product deliveries commenced, final product expected by end FY27",
+    "period": "Q2 FY27",
+    "target": "final product expected by end FY27",
+    "tags": [
+     "target set"
+    ],
+    "score": 10.0
+   },
+   {
+    "n": "Bhargavastra loitering munition",
+    "what": "Loitering munition system under development for Indian defense forces",
+    "quote": "Bhargavastra internal trials to conclude calendar year 2026, field trials also targeted this calendar year",
+    "period": "Q2 FY27",
+    "target": "internal and field trials targeted for calendar year 2026",
+    "tags": [
+     "target set"
+    ],
+    "score": 10.0
+   }
+  ]
+ },
+ "543654": {
+  "company": "Global Health Ltd",
+  "q": "Q2 FY27",
+  "sector": "",
+  "items": [
+   {
+    "n": "Noida Hospital",
+    "what": "New 550-bed hospital in Noida inaugurated Nov-25, serving NCR patients",
+    "quote": "Noida hospital achieved EBITDA breakeven in Q2 FY27 within a year",
+    "rev": 105.9,
+    "pct": 7.2,
+    "period": "Q2 FY27",
+    "margin": "EBITDA breakeven achieved (EBITDA Rs 8.6 crore)",
+    "tags": [],
+    "score": 0.0
+   },
+   {
+    "n": "Retail Pharmacy Chains",
+    "what": "Expanding retail pharmacy network (17 chains) using hub-and-spoke model for adjacency and continuity of care",
+    "quote": "expanding retail network: 17 chains vs 8 last year",
+    "pct": 4.8,
+    "growth": 53.0,
+    "period": "Q2 FY27",
+    "tags": [
+     "fast growth"
+    ],
+    "score": 15.3
+   }
+  ]
+ },
+ "544488": {
+  "company": "Vikram Solar Ltd",
+  "q": "Q2 FY27",
+  "sector": "",
+  "items": [
+   {
+    "n": "VION BESS",
+    "what": "Battery energy storage system assembly business under VION brand selling low-voltage BESS through 300+ distributors",
+    "quote": "VION low-voltage brand established over 300 distributors in 9 months",
+    "period": "Q2 FY27",
+    "target": "Commercial operations targeted for Q1 FY28 (April 2027), scaling to 15 GWh by FY30",
+    "tags": [
+     "target set"
+    ],
+    "score": 10.0
+   }
+  ]
+ },
+ "500288": {
+  "company": "Morepen Laboratories Ltd",
+  "q": "Q2 FY27",
+  "sector": "",
+  "items": [
+   {
+    "n": "CDMO",
+    "what": "Contract development and manufacturing partnerships for chronic-care products, selling to global innovator pharmaceutical companies",
+    "quote": "pivoting from a transactional API supplier to a 'trusted long-term partner' in the CDMO space",
+    "rev": 253.0,
+    "was_rev": 58.0,
+    "period": "Q2 FY27",
+    "was_period": "Q1 FY27",
+    "target": "Management expects 15-20% growth in the CDMO business",
+    "g_calc": 336,
+    "share_calc": 37.3,
+    "tags": [
+     "fast growth",
+     "target set",
+     "now sizeable"
+    ],
+    "score": 40.0
+   }
+  ]
+ }
+}
