@@ -63,12 +63,16 @@ sentences on what happened and why it matters [ids])
 STORIES:
 """
 
-PF_PROMPT = """You are writing the "Personal Finance" page of a money brief for an Indian chartered accountant who
-manages his family's money. Below are {n} stories from the last {hours} hours, each with an id in brackets.
-He wants what he can USE: new credit cards and card offers, fixed-income options for his retired senior-citizen father, reward-point and air-mile changes (devaluations,
-transfer partners, sweet spots), travel and festive deals, better savings / fixed deposit rates, small savings
-schemes, new insurance products, useful money apps, new and attractive investment avenues, and rule changes
-(tax, EPF, KYC, card or UPI rules) that touch his money.
+PF_PROMPT = """You are writing the "Personal Finance" page of an Indian money brief. Below are {n} stories from the last
+{hours} hours, each with an id in brackets. Cover what an Indian household can USE: new credit cards and card offers,
+fixed-income options for retired senior citizens, reward-point and air-mile changes (devaluations, transfer partners,
+sweet spots), travel and festive deals, better savings / fixed deposit rates, small savings schemes, new insurance
+products, useful money apps, new and attractive investment avenues, and rule changes (tax, EPF, KYC, card or UPI rules)
+that touch an individual's money.
+
+VOICE: neutral news writing, like a newspaper money page. Never address or describe the reader - no "you", "the CA",
+"the reader", "his father", "for the family" or similar. Say what the product or change is and who it suits in general
+terms (e.g. "suits retirees who want monthly interest").
 
 NUMBERS: write a figure (amount, %, price, date, count) only if it is in the cited story's title or summary. Never add numbers, dates or events from your own memory - if a story gives no figure, give none.
 Write in Markdown, using ONLY these stories - don't invent products, rates or numbers. After each point put the ids
@@ -76,7 +80,7 @@ it comes from, like [12]. Merge stories about the same product. Skip market comm
 "how to" explainers with no news, and anything about a company's own business. Each story goes under ONE heading only -
 never repeat an item under a second heading. Leave out any heading with nothing under it (never write "no news"). Name the bank / insurer / app and the actual numbers (fee, rate, reward rate, cover, deadline).
 
-**In one line:** <the single most useful thing in this list for him>
+**In one line:** <the single most useful money development in this list>
 ### Cards, rewards & travel
 (launches, offer and fee changes, point devaluations, transfer partners, travel and lounge rule changes)
 ### Savings & deposits
@@ -96,7 +100,7 @@ rules go under Rule changes.)
 (new or updated apps an individual can use for budgeting, tracking, investing, payments or travel - not tools for
 businesses, distributors or lenders, and not company usage numbers)
 ### Rule changes & deadlines
-(changes to an individual's own money: income tax, TDS on his payments, EPF, NPS, KYC, card, UPI, loan or bank
+(changes to an individual's own money: income tax, TDS on an individual's payments, EPF, NPS, KYC, card, UPI, loan or bank
 charges - what changes, from when, what to do. Not GST or company filings, not RBI rules for banks or companies,
 not payment volume statistics. At most 8 items, the most useful first.)
 
@@ -105,7 +109,7 @@ STYLE: one bullet point per news item, so items stand apart - but each bullet is
 STORIES:
 """
 
-PF_V = "pf-v6"
+PF_V = "pf-v7"
 # retail money products: always belong on the Personal Finance page too
 PF_PRODUCT = re.compile(r"(?i)\bncds?\b|non-convertible debenture|debenture issue|bond issue|public issue of (bonds|ncd)|"
                         r"tranche [ivx\d]+ (of )?(ncd|bond)|corporate fd|company fd|fixed deposit|\bfd rates?\b|"
@@ -682,7 +686,7 @@ def story_line(s):
     return f"[{s['id']}] {s['title']}{d} ({s['outlets']} outlet{'s' if s['outlets'] > 1 else ''})"
 
 
-MAX_RESCUES = 8
+MAX_RESCUES = 30  # full-quality writes per update (Nemotron on NVIDIA: no daily cap, ~40 s each)
 
 
 def brief_story(s):
@@ -797,12 +801,19 @@ def drop_empty(text):
     return "\n".join(out)
 
 
+# a write-up must read like a news page, not a note to one person
+PERSONAL = re.compile(r"\bthe CA\b|\b(his|your) (retired |senior[- ]citizen )?(father|dad|family)\b|\bfor (you|him)\b|"
+                      r"\byou (should|can|could|may|might|need)\b")
+
+
 def weak_brief(text, n_in):
     """Measured quality of a section write-up (no AI). Returns the reason it's weak, or "" if it's fine:
     uses too few of its stories, bullets that are fragments, or no bullets at all."""
     if not text:
         return ""
     body = drop_empty(clean_ai(text))
+    if PERSONAL.search(body):
+        return "speaks to the reader"
     bullets = [b for b in re.findall(r"(?m)^\s*[-*•]\s+(.+)$", body)]
     if n_in >= 5 and not bullets:
         return "no bullets"
@@ -1024,7 +1035,8 @@ def build(conf=None, log_failed=True):
         say(f"  trackers skipped: {str(e)[:150]}")
 
     sections = {}
-    rescues, rescue_until = 0, time.time() + 25 * 60  # full-quality rescues: a few, and not past ~25 min
+    rescues, rescue_until = 0, time.time() + 25 * 60  # full-quality rescues: not past ~25 min
+    bulk_spent = False  # once the everyday writers' free allowances are used up, the rest go straight to the full writer
     todo = [c for c in cats if len(by_cat[c]) >= conf["min_stories"]]
     say(f"\nWriting {len(todo)} sector briefs ...")
     for i, c in enumerate(todo, 1):
@@ -1044,12 +1056,21 @@ def build(conf=None, log_failed=True):
                                                                                   hours=conf["hours"])
         lines_c = [story_line(s) for s in by_cat[c][:250]]
         text, why = "", ""
+        full = c == "Personal Finance" or (bulk_spent and rescues < MAX_RESCUES and time.time() < rescue_until)
         try:  # Personal Finance is read closely: full-quality writer first (one request per update)
-            text = ask_fitted(C.Pool(quality=True) if c == "Personal Finance" else bulk, head, lines_c, label=c)
+            if full:
+                text = ask_fitted(C.Pool(quality=True), head, lines_c, label=c + (" (full)" if bulk_spent else ""))
+                if bulk_spent and c != "Personal Finance":
+                    rescues += 1
+            else:
+                text = ask_fitted(bulk, head, lines_c, label=c)
         except C.AIError as e:  # (QuotaOver included: the other writers below may still be free)
             why = str(e)
+            if not full and (isinstance(e, C.QuotaOver) or "limit is used up" in why):
+                bulk_spent = True
         weak = weak_brief(text, len(by_cat[c])) if usable_brief(text) else ""
-        if (not usable_brief(text) or weak) and rescues < MAX_RESCUES and time.time() < rescue_until:
+        if (not usable_brief(text) or weak) and not (full and bulk_spent) and rescues < MAX_RESCUES \
+                and time.time() < rescue_until:
             # the everyday writers are used up, or the answer measured weak: a full-quality writer does this one
             rescues += 1
             try:
@@ -1262,8 +1283,9 @@ NUMBERS: write a figure (amount, %, price, date, count) only if it is in the cit
 Write in Markdown, using ONLY these stories. Put the ids after each point, like [12] or [12, 40]. Merge duplicates.
 Prices in rupees as given; leave out US-only prices and US-only deals. No stock-market, IT-services or corporate
 finance news - another page covers that.
+VOICE: neutral news writing; never address or describe the reader ("you", "he", "the reader").
 
-**In one line:** <the most useful thing for him today>
+**In one line:** <the most useful development today>
 ### Launched in India
 (one bullet per item, 1-3 full sentences each: product - price in Rs - 2-3 specs that matter - sale date / where. Most important first.)
 ### Coming to India
@@ -1274,7 +1296,7 @@ the reader's favourite reviews: list every one of them first.)
 ### Open source & free tools
 (one bullet per item, 1-3 full sentences each: what the tool does, what paid software it can replace, platform. Skip if none.)
 ### Mini PCs
-(he plans to buy a mini PC, so cover EVERY mini PC story here - launches, reviews, comparisons, "best mini PCs" lists,
+(cover EVERY mini PC story here - launches, reviews, comparisons, "best mini PCs" lists,
 deals - worldwide, not only India: model, processor, RAM / storage, ports, the review verdict, and the price as stated:
 rupees and where to buy in India when given, otherwise the dollar / euro price marked "(India price not announced)".
 For a "best of" list, name its top picks. This is the one section where non-Indian prices are wanted.)
@@ -1290,7 +1312,7 @@ STYLE: one bullet point per news item, so items stand apart - but each bullet is
 STORIES:
 """
 
-TECH_V = "tech-v7"
+TECH_V = "tech-v8"
 TAB_V = "tab-v4"  # the same for the Auto / Sports pages  # bump when the Tech prompt changes: the cached write-up is redone
 MINIPC = (r"(?i)mini[- ]?pcs?\b|\bnuc\b|beelink|minisforum|geekom|gmktec|acemagic|asus nuc|mac mini|chuwi|trigkey|"
           r"\bnipogi|blackview mp|lenovo thinkcentre (tiny|neo 50q)|hp (elite|pro) ?mini|dell optiplex micro|"

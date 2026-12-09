@@ -256,7 +256,7 @@ def mark_spent(name, provider):
 def say(msg=""):
     print(msg, flush=True)
     m = str(msg)
-    if m.lstrip().startswith("!!"):
+    if m.lstrip().startswith("!!") and "out of time this run" not in m:  # paused work resumes next run: not a failure
         ls = [x.strip() for x in m.strip().splitlines() if x.strip()]
         HEALTH["errors"].append((ls[0] + (" " + ls[-1] if len(ls) > 1 else ""))[:200])
     if "keeping the earlier" in m or "keeping the last good" in m:

@@ -589,3 +589,12 @@ details.tk-ch[open]>summary{margin-bottom:8px}
 .top nav{row-gap:2px}
 nav a.gear{margin-left:auto;font-size:17px}
 @media (max-width:1300px){nav a,[data-look="modern"] nav a{padding-left:8px;padding-right:8px;font-size:13.5px}}
+/* rising businesses */
+.rb-i { display: flex; flex-direction: column; gap: 3px; padding: 8px 0; border-top: 1px solid var(--line, #e6e6e6); line-height: 1.5; }
+.card.rb .rb-i:first-of-type { border-top: 0; }
+.rb-t { font-size: 11px; padding: 1px 7px; background: #e8f5ef; color: #1d7a55; border-color: transparent; }
+.rb-q { font-style: italic; }
+.rb-row { padding: 6px 0; border-top: 1px solid var(--line, #e6e6e6); }
+.rb-row:first-of-type { border-top: 0; }
+.rb-row .rb-i { border-top: 0; padding-top: 2px; }
+.rb-co { font-weight: 600; }

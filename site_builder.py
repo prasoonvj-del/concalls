@@ -506,6 +506,11 @@ def build(quiet=False):
             encoding="utf-8")
     except Exception as e:
         C.say(f"  (business mix not added: {e})")
+    try:  # rising businesses per company (by BSE code)
+        import rising
+        (data / "rising.js").write_text(_js("DESK_RISE", None, rising.for_site()), encoding="utf-8")
+    except Exception as e:
+        C.say(f"  (rising businesses not added: {e})")
     try:  # system status: one line per update
         H = json.loads((C.DATA / "health.json").read_text(encoding="utf-8")) if (C.DATA / "health.json").exists() else {"runs": []}
         try:  # the website self-check after each update (tools/site_check.py)
@@ -719,7 +724,7 @@ def build(quiet=False):
     js = js.replace('const BUILD = ""', 'const BUILD = "' + stamp + '"')
     (data / "build.js").write_text(f'window.DESK_BUILD_NOW = "{stamp}";', encoding="utf-8")
     for f in ("concalls", "readacross", "newsarchive", "directory", "search", "tlindex", "bsindex", "conews",
-              "trackers", "presentations", "segments", "valuechain", "health", "weekahead"):
+              "trackers", "presentations", "segments", "valuechain", "health", "weekahead", "rising"):
         js = js.replace(f'loadScript("data/{f}.js")', f'loadScript("data/{f}.js?v={vh("data/" + f + ".js")}")')
     for f in ("cctext", "reads", "global", "hlindex"):
         js = js.replace(f'"data/{f}.js" + CCV', f'"data/{f}.js?v={vh("data/" + f + ".js")}"')

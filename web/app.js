@@ -1579,7 +1579,7 @@
         ${groups.length ? `<ul class="list" id="conl">${groups.slice(0, 10).map(newsLine).join("")}</ul>${groups.length > 10 ? `<button id="conm">Show ${groups.length - 10} more</button>` : ""}` : `<div class="m">No news in recent briefs.</div>`}</div>`;
     const topRow = bizCard || storyCard ? `<div class="cogrid co-top"><div>${bizCard || `<div class="card"><h2>The business</h2><div class="m">The business profile comes with "the story so far".</div></div>`}</div><div>${storyCard}</div></div>` : "";
     body.innerHTML = call || decks.length
-      ? `${topRow}${shiftLine}<div class="cogrid"><div>${concallCard}${deckCard}</div><div>${sideCards}</div></div>${await peerCard(call)}${await companyMix(call)}${tlCard}${notesCard}`
+      ? `${topRow}${shiftLine}<div class="cogrid"><div>${concallCard}${deckCard}</div><div>${sideCards}</div></div>${await riseCard(call)}${await peerCard(call)}${await companyMix(call)}${tlCard}${notesCard}`
       : `${topRow}<div class="grid g2" style="align-items:start"><div>${askCard}${tlCard}</div><div>${sideCards}</div></div>${notesCard}`;
     const all_ = body.querySelector(".bmix-all");
     if (all_) all_.onclick = (e) => { e.preventDefault(); const m = body.querySelector(".card.mx"); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -1754,6 +1754,65 @@
     return window.DESK_FUND || {};
   }
   /* ------------------------------------------------------------ business mix: how peers' revenue splits */
+  /* ------------------------------------------------------------ rising businesses: a newer line growing fast */
+  async function getRise() {
+    if (!window.DESK_RISE) { try { await loadScript("data/rising.js"); } catch (e) { window.DESK_RISE = {}; } }
+    return window.DESK_RISE || {};
+  }
+  const RISE_TAG = { "fast growth": "Fast growth", "better margin": "Better margin", "target set": "Target set", "now sizeable": "Now sizeable" };
+  function riseItem(x) {
+    const f = (v) => "Rs " + Number(v).toLocaleString("en-IN") + " cr";
+    const figs = [];
+    if (x.rev != null) figs.push(`${x.period ? esc(x.period) + ": " : ""}<b>${f(x.rev)}</b>${x.was_rev != null ? ` vs ${f(x.was_rev)}${x.was_period ? " in " + esc(x.was_period) : ""}` : ""}`);
+    if (x.g_calc != null) figs.push(`<b>${x.g_calc > 0 ? "+" : ""}${x.g_calc}%</b> <span class="m">(worked out from the two figures)</span>`);
+    else if (x.growth != null) figs.push(`growth <b>${x.growth}%</b>`);
+    if (x.pct != null) figs.push(`<b>${x.pct}%</b> of revenue`);
+    else if (x.share_calc != null) figs.push(`about <b>${x.share_calc}%</b> of the quarter's reported revenue <span class="m">(worked out)</span>`);
+    const tr = (x.trend || []).map((t) => `${esc(t.q)}: ${t.rev != null ? f(t.rev) : (t.pct ?? t.share_calc) + "%"}`).join(" → ");
+    return `<div class="rb-i"><div><b>${esc(x.n)}</b> ${(x.tags || []).map((t) => `<span class="chip rb-t">${esc(RISE_TAG[t] || t)}</span>`).join(" ")}</div>
+      ${x.what ? `<div>${esc(x.what)}</div>` : ""}
+      ${figs.length ? `<div>${figs.join(" · ")}</div>` : ""}
+      ${tr ? `<div class="m">Quarter by quarter: ${tr}</div>` : ""}
+      ${x.margin ? `<div><span class="m">Margin:</span> ${esc(x.margin)}</div>` : ""}
+      ${x.target ? `<div><span class="m">Management's target:</span> ${esc(x.target)}</div>` : ""}
+      ${x.quote ? `<div class="m rb-q">From the call: "${esc(x.quote)}"</div>` : ""}</div>`;
+  }
+  async function riseCard(call) {
+    if (!call) return "";
+    const R = await getRise();
+    const v = R[call.code];
+    if (!v || !(v.items || []).length) return "";
+    return `<div class="card rb"><h2>Rising business <span class="m">a newer line growing fast that could lift growth and returns · from the ${esc(v.q)} call and deck · figures as stated</span></h2>${v.items.map(riseItem).join("")}</div>`;
+  }
+  async function pageRising(names) {
+    const R = await getRise();
+    const st = store.get("rise", { q: "", sec: "", tag: "", w: false, lim: 30 });
+    const rows0 = Object.entries(R).flatMap(([code, v]) => (v.items || []).map((x) => ({ ...x, code, company: v.company, q: v.q, sector: v.sector || "Other" })));
+    const secs = [...new Set(rows0.map((r) => r.sector))].sort();
+    view.innerHTML = `<h1>Trackers</h1>
+      <div class="sub">Newer business lines growing fast inside a company - the kind that can lift its growth and return ratios in 2-3 quarters (a defence arm in an explosives maker, a CDMO arm in an API maker). Read from each company's latest concall, deck and profile; every figure is as the company stated it, growth and share are worked out from those figures. Strongest signals first.</div>
+      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === "rising" ? "on" : ""}">${names[k]}</button>`).join("")}</div>
+      <div class="filters"><input type="search" id="rq" placeholder="Search company or business" value="${esc(st.q)}">
+        <select id="rs"><option value="">All sectors</option>${secs.map((x) => `<option ${x === st.sec ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+        <select id="rt"><option value="">Any signal</option>${Object.entries(RISE_TAG).map(([k, l]) => `<option value="${k}" ${k === st.tag ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <label class="m"><input type="checkbox" id="rw" ${st.w ? "checked" : ""}> Watchlist only</label></div>
+      <div id="rbody"></div>`;
+    const draw = () => {
+      Object.assign(st, { q: $("#rq").value, sec: $("#rs").value, tag: $("#rt").value, w: $("#rw").checked });
+      store.set("rise", st);
+      const q = st.q.toLowerCase();
+      const rows = rows0.filter((r) => (!q || r.company.toLowerCase().includes(q) || r.n.toLowerCase().includes(q))
+        && (!st.sec || r.sector === st.sec) && (!st.tag || (r.tags || []).includes(st.tag)) && (!st.w || isWatch(r.company)))
+        .sort((a, b) => (b.score || 0) - (a.score || 0));
+      if (!rows.length) { $("#rbody").innerHTML = empty(rows0.length ? "Nothing for these filters." : "Being read from the latest concalls - the first ones appear after the next few updates."); return; }
+      $("#rbody").innerHTML = `<div class="card"><h2>${rows.length} rising business${rows.length === 1 ? "" : "es"}</h2>
+        ${rows.slice(0, st.lim).map((r) => `<div class="rb-row"><div class="rb-co"><a href="#companies/${encodeURIComponent(r.company)}">${esc(r.company.replace(/\s+(Ltd\.?|Limited)$/i, ""))}</a> <span class="m">${esc(r.sector)} · ${esc(r.q)}</span></div>${riseItem(r)}</div>`).join("")}
+        ${rows.length > st.lim ? `<button class="kmore" id="rmore">Show all ${rows.length}</button>` : ""}</div>`;
+      if ($("#rmore")) $("#rmore").onclick = () => { st.lim = 9999; draw(); };
+    };
+    ["#rq", "#rs", "#rt", "#rw"].forEach((sel) => $(sel).addEventListener(sel === "#rq" ? "input" : "change", draw));
+    draw();
+  }
   async function getSeg() {
     if (!window.DESK_SEG) { try { await loadScript("data/segments.js"); } catch (e) { window.DESK_SEG = { cos: {}, reads: {} }; } }
     return window.DESK_SEG;
@@ -2514,7 +2573,7 @@
     const short = (n) => n.replace(/-\$$/, "").replace(/\s+(Ltd\.?|Limited)$/i, "");
     view.innerHTML = `<h1>Trackers</h1>
       <div class="sub">Who supplies each theme, layer by layer · read by AI from business profiles and concalls · check the company page before acting</div>
-      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === "chains" ? "on" : ""}">${names[k]} ${k === "themes" || k === "chains" || k === "devs" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
+      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === "chains" ? "on" : ""}">${names[k]} ${k === "themes" || k === "chains" || k === "devs" || k === "rising" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
       <div id="vcb"></div>`;
     if (!themes.length) { $("#vcb").innerHTML = empty("Value chains are being built - companies are read a few at a time in each update."); return; }
     const draw = () => {
@@ -2663,9 +2722,10 @@
   async function pageTrackers(which) {
     const D = await getTrack();
     const T = D.trackers || {};
-    which = ["pivots", "themes", "chains", "devs", "results", "orders", "calls"].includes(which) ? which : "pivots";
-    const names = { pivots: "Pivots", themes: "Themes", chains: "Value chains", devs: "Developments", results: "Results", orders: "Order wins", calls: "Broker calls" };
+    which = ["pivots", "themes", "chains", "devs", "rising", "results", "orders", "calls"].includes(which) ? which : "pivots";
+    const names = { pivots: "Pivots", themes: "Themes", chains: "Value chains", devs: "Developments", rising: "Rising businesses", results: "Results", orders: "Order wins", calls: "Broker calls" };
     if (which === "chains") return pageChains(names, T);
+    if (which === "rising") return pageRising(names);
     if (which === "devs") return pageDevs(names);
     const NOISE = /\b(drhp|ipo|public issue|sebi nod|listing on|lists on|files? (for|draft))\b/i;
     const rows0 = (T[which === "themes" ? "pivots" : which] || []).filter((r) => !/pivots|themes/.test(which) || !NOISE.test(r.what));
@@ -2674,7 +2734,7 @@
     st.kind = "";
     view.innerHTML = `<h1>Trackers</h1>
       <div class="sub">Pulled from the news by AI and kept for four months${T.updated ? " · updated " + esc(T.updated.replace("T", " ")) : ""} · check figures in the linked story before acting</div>
-      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === which ? "on" : ""}">${names[k]} ${k === "themes" || k === "chains" || k === "devs" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
+      <div class="cotabs">${Object.keys(names).map((k) => `<button data-go="#trackers/${k}" class="${k === which ? "on" : ""}">${names[k]} ${k === "themes" || k === "chains" || k === "devs" || k === "rising" ? "" : `<span class="m">${(T[k] || []).length}</span>`}</button>`).join("")}</div>
       <div class="filters"><input type="search" id="kq" placeholder="Search company" value="${esc(st.q)}">
         <select id="ks"><option value="">All sectors</option>${secs.map((x) => `<option ${x === st.sec ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
         <select id="kd">${[7, 30, 90, 120].map((d) => `<option value="${d}" ${d === st.days ? "selected" : ""}>Last ${d} days</option>`).join("")}</select>

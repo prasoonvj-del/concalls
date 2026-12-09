@@ -651,6 +651,12 @@ def main():
                               deadline=RUN_START + 56 * 60)
         except Exception:
             say(f"\n!! Business mix failed:\n{traceback.format_exc()}")
+        try:  # rising businesses: a newer line growing fast inside a company (Nemotron on NVIDIA, no daily cap)
+            import rising
+            if _t.time() < RUN_START + 52 * 60:
+                rising.step(C.load_lib(), limit=12 if conf["concalls"] else 5, deadline=RUN_START + 54 * 60)
+        except Exception:
+            say(f"\n!! Rising businesses failed:\n{traceback.format_exc()}")
         try:  # which themes each company supplies, and at which layer (Qwen first, ~2 s per 6 companies)
             import valuechain
             if _t.time() < RUN_START + 52 * 60 and C.heavy_ok("groq"):
