@@ -1421,7 +1421,8 @@
             <option value="story" ${st.has === "story" ? "selected" : ""}>With "the story so far"</option><option value="res" ${st.has === "res" ? "selected" : ""}>With results this season</option></select>
           <select id="co"><option value="news">Most in the news</option><option value="az" ${st.sort === "az" ? "selected" : ""}>A–Z</option>
             <option value="pos" ${st.sort === "pos" ? "selected" : ""}>Most positive news</option><option value="neg" ${st.sort === "neg" ? "selected" : ""}>Most negative news</option>
-            <option value="call" ${st.sort === "call" ? "selected" : ""}>Latest concall first</option></select><button id="coclr" class="clr" hidden>✕ Clear filters</button></div>
+            <option value="call" ${st.sort === "call" ? "selected" : ""}>Latest concall first</option>
+            <option value="story" ${st.sort === "story" ? "selected" : ""}>Latest story first</option></select><button id="coclr" class="clr" hidden>✕ Clear filters</button></div>
         <div class="card tw"><table class="tt co" id="cl"></table></div>`;
       const draw = () => {
         Object.assign(st, { q: $("#cq").value, sec: $("#cs").value, has: $("#ch").value, sort: $("#co").value }); store.set("colist", st);
@@ -1429,11 +1430,12 @@
         const q = st.q.toLowerCase();
         const score = (r) => (r.call ? 4 : 0) + (r.deck ? 2 : 0) + (r.res ? 1 : 0);
         const sorters = { news: (a, b) => b.m - a.m || score(b) - score(a) || a.n.localeCompare(b.n), az: (a, b) => a.n.localeCompare(b.n), pos: (a, b) => b.pos - a.pos || b.m - a.m,
-          neg: (a, b) => b.neg - a.neg || b.m - a.m, call: (a, b) => ((b.call ? b.call.date : "") > (a.call ? a.call.date : "") ? 1 : -1) };
+          neg: (a, b) => b.neg - a.neg || b.m - a.m, call: (a, b) => ((b.call ? b.call.date : "") > (a.call ? a.call.date : "") ? 1 : -1),
+          story: (a, b) => (b.story || "").localeCompare(a.story || "") || b.m - a.m || a.n.localeCompare(b.n) };
         const list = rows.filter((r) => (!q || r.n.toLowerCase().includes(q)) && (!st.sec || r.sector === st.sec)
           && (!st.has || (st.has === "data" ? (r.m || r.call || r.deck || r.res) : st.has === "call" ? r.call : st.has === "deck" ? r.deck : st.has === "story" ? r.story : r.res))).sort(sorters[st.sort] || sorters.news);
         const bar = (r) => r.m ? `<span class="mb" title="${r.pos} positive, ${r.neg} negative, ${r.m - r.pos - r.neg} neutral"><i style="width:${(100 * r.pos) / r.m}%;background:var(--pos)"></i><i style="width:${(100 * r.neg) / r.m}%;background:var(--neg)"></i></span>` : "";
-        $("#cl").innerHTML = `<tr><th>Company</th><th>News</th><th>Concall</th><th>Mgmt rating</th><th>Results</th><th>Deck</th><th>Story</th></tr>` + list.slice(0, shown).map((r) => `<tr>
+        $("#cl").innerHTML = `<tr><th>Company</th><th>News</th><th>Concall</th><th>Mgmt rating</th><th>Results</th><th>Deck</th><th class="sortable" id="thstory" title="Latest story first">Story ${st.sort === "story" ? "▼" : "⇅"}</th></tr>` + list.slice(0, shown).map((r) => `<tr>
           <td><a href="#companies/${encodeURIComponent(r.n)}">${isWatch(r.n) ? "★ " : ""}${esc(r.n)}</a><div class="m">${esc(r.sector || "")}</div></td>
           <td>${r.m ? `${r.m} ${bar(r)}` : `<span class="m">–</span>`}</td>
           <td>${r.call ? `${esc(r.call.quarter)} ${r.call.tone ? `<span class="tone ${esc(r.call.tone)}">${esc(r.call.tone)}</span>` : ""}` : `<span class="m">–</span>`}</td>
@@ -1444,6 +1446,7 @@
           + (list.length ? "" : `<tr><td colspan="7" class="m">No match.</td></tr>`)
           + (list.length > shown ? `<tr><td colspan="7"><button id="cmore">Show ${Math.min(100, list.length - shown)} more of ${list.length - shown}</button></td></tr>` : "");
         const mb = $("#cmore"); if (mb) mb.onclick = () => { shown += 100; draw(); };
+        const ths = $("#thstory"); if (ths) ths.onclick = () => { $("#co").value = st.sort === "story" ? "call" : "story"; draw(); };
       };
       let shown = 60;
       $("#coclr").onclick = () => { ["cq", "cs", "ch"].forEach((id) => { $("#" + id).value = ""; }); shown = 60; draw(); };
