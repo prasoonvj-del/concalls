@@ -1037,6 +1037,10 @@ def build(conf=None, log_failed=True):
     sections = {}
     rescues, rescue_until = 0, time.time() + 25 * 60  # full-quality rescues: not past ~25 min
     bulk_spent = False  # once the everyday writers' free allowances are used up, the rest go straight to the full writer
+    # hard limit for all sector briefs: on 10 Dec Google's models were overloaded all afternoon, the slow backups took
+    # 39 minutes for 37 sectors and the update ran past GitHub's limit (nothing published). Past this, a sector with
+    # an earlier write-up keeps it; one without gets the quick writer only.
+    sectors_until = time.time() + 22 * 60
     todo = [c for c in cats if len(by_cat[c]) >= conf["min_stories"]]
     say(f"\nWriting {len(todo)} sector briefs ...")
     for i, c in enumerate(todo, 1):
@@ -1047,6 +1051,11 @@ def build(conf=None, log_failed=True):
             prev = None  # an earlier poor answer (no takeaway / too thin) is never kept
         if prev and prev.get("v") != (PF_V if c == "Personal Finance" else SEC_V):
             prev = None  # written in an older style: rewrite once
+        late = time.time() > sectors_until
+        if prev and late:
+            sections[c] = prev["text"]
+            say(f"[{i}/{len(todo)}] {c}: out of time for sector briefs this update - keeping the earlier write-up")
+            continue
         if prev and new < max(2, 0.2 * len(keys)):
             sections[c] = prev["text"]  # little has changed - keep the earlier write-up
             say(f"[{i}/{len(todo)}] {c}: {new} new stor{'y' if new == 1 else 'ies'} - keeping the earlier write-up")
@@ -1056,7 +1065,7 @@ def build(conf=None, log_failed=True):
                                                                                   hours=conf["hours"])
         lines_c = [story_line(s) for s in by_cat[c][:250]]
         text, why = "", ""
-        full = c == "Personal Finance" or (bulk_spent and rescues < MAX_RESCUES and time.time() < rescue_until)
+        full = not late and (c == "Personal Finance" or (bulk_spent and rescues < MAX_RESCUES and time.time() < rescue_until))
         try:  # Personal Finance is read closely: full-quality writer first (one request per update)
             if full:
                 text = ask_fitted(C.Pool(quality=True), head, lines_c, label=c + (" (full)" if bulk_spent else ""))
@@ -1068,9 +1077,14 @@ def build(conf=None, log_failed=True):
             why = str(e)
             if not full and (isinstance(e, C.QuotaOver) or "limit is used up" in why):
                 bulk_spent = True
+        if full and not usable_brief(text) and not bulk_spent:
+            try:  # the full writer failed (busy / slow): the quick writer rather than nothing
+                text = ask_fitted(bulk, head, lines_c, label=c)
+            except C.AIError as e:
+                why = str(e)
         weak = weak_brief(text, len(by_cat[c])) if usable_brief(text) else ""
-        if (not usable_brief(text) or weak) and not (full and bulk_spent) and rescues < MAX_RESCUES \
-                and time.time() < rescue_until:
+        if (not usable_brief(text) or weak) and not full and not late and rescues < MAX_RESCUES \
+                and time.time() < min(rescue_until, sectors_until):
             # the everyday writers are used up, or the answer measured weak: a full-quality writer does this one
             rescues += 1
             try:

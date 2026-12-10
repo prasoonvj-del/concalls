@@ -711,8 +711,15 @@ class Pool:
     def providers(self):
         """Who to try, in order, right now."""
         now = time.time()
-        up = [a for a in self.chain if self.down.get(id(a), 0) <= now]
+        up = [a for a in self.chain if Pool.DOWN.get(Pool._dk(a), 0) <= now]
         return up or self.chain[-1:]
+
+    DOWN = {}  # provider (+ Flash / Lite) -> resting until; shared, so a new pool doesn't retry a busy Google at once
+
+    @staticmethod
+    def _dk(a):
+        return f"{a.provider} {a.model if a.provider in ('NVIDIA', 'OpenRouter') else ''}".strip() + (
+            "/lite" if getattr(a, "lite_first", False) else "") + ("/full" if getattr(a, "no_lite", False) else "")
 
     def ask(self, prompt, label="AI", max_wait=None):
         """Returns (text, ai_used), moving down the chain when a provider fails."""
@@ -748,7 +755,7 @@ class Pool:
                     nxt = tried[i + 1]
                     say(f"    {ai.provider} unavailable ({str(e)[:90]})\n"
                         f"    -> using {nxt.provider} {nxt.model} for the next 15 minutes")
-                    self.down[id(ai)] = time.time() + 900
+                    Pool.DOWN[Pool._dk(ai)] = time.time() + 900  # shared by every pool this run (one per sector)
                     continue
                 raise
         raise last
