@@ -591,6 +591,8 @@ class AI:
     def _switch(self, reason, drop=False):
         """Move to the next model. A busy model goes to the back of the queue (it may recover);
         drop=True removes it for this run (retired by Google, or daily limit used)."""
+        if getattr(self, "no_lite", False):  # quality work never drops to a Lite model, even when the full one is busy
+            self.backups = [b for b in getattr(self, "backups", None) or [] if "lite" not in b]
         if not getattr(self, "backups", None):
             return False
         nxt = self.backups.pop(0)

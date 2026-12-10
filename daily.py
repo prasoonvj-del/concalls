@@ -215,9 +215,24 @@ def build_step(stop):
     not left idle between the two full runs."""
     lib = backfill_history(C.load_lib(), min(stop, RUN_START + 18 * 60), limit=10)
     qpool = C.Pool(quality=True)
+    import direction
+    # two overviews still missing "where the industry is heading" go FIRST: placed after the rewrites they ran out of
+    # time in most runs (11 written 6-10 Dec, 89 waiting), and a rewritten company only refreshes a done one
+    first = sorted((o for o in lib.get("overviews", {}).values() if not o.get("industry")
+                    and ("lite" in (o.get("model") or "lite") or o.get("dir_v", 0) < direction.DIR_V)),
+                   key=lambda o: o.get("at", ""))
+    for sector in list(dict.fromkeys(o["sector"] for o in first))[:2]:
+        if _t.time() > stop - 15 * 60:
+            break
+        try:
+            C.overview(sector, lib, qpool)
+        except C.QuotaOver:
+            break
+        except C.AIError as e:
+            say(f"    overview {sector}: {str(e)[:80]}")
+    lib = C.load_lib()
     touched = upgrade_summaries(lib, qpool, min(stop - 12 * 60, _t.time() + 20 * 60), build=True)
     lib = C.load_lib()
-    import direction
     due = sorted(touched) + sorted({o["sector"] for o in lib.get("overviews", {}).values() if not o.get("industry")
                                     and ("lite" in (o.get("model") or "lite") or o.get("dir_v", 0) < direction.DIR_V)})
     for sector in list(dict.fromkeys(due))[:6]:

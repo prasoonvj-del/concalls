@@ -39,17 +39,28 @@ def _fmt(v):
 
 
 def units_in_transcript(num, transcript):
-    """Units the transcript puts after this number (crore, million, lakh, billion...)."""
+    """Units the transcript puts after this number when it is a rupee amount (crore, million, lakh, billion...).
+
+    Only occurrences written as money count ("Rs 150 crore", "INR 6,343 million", "₹ 2.1 billion"): a bare
+    "150 billion of TAM" (market size, units, dollars said loosely) once turned ZEN's Rs 150 crore capex into
+    Rs 15,000 crore (Dec 2026). PDF text often splits words ("Cr ores"), so the unit may contain stray spaces."""
     d = _digits(num)
-    whole, _, dec = d.partition(".")
-    flex = r"\d{1,3}(?:,\d{2,3})*" if len(whole) > 3 else ""
     out = []
-    for m in re.finditer(r"(?<![\d.,])(\d[\d,]*(?:\.\d+)?)\s*(?:\(?(?:INR|Rs\.?|₹)\)?\s*)?"
-                         r"(crores?|cr\b|millions?|mn\b|mln\b|lakhs?|lacs?|billions?|bn\b)", transcript, re.I):
-        if _digits(m.group(1)) == d:
-            before = transcript[max(0, m.start() - 8):m.start()]
-            foreign = re.search(r"(USD|US\$|\$|EUR|€|£|GBP|JPY|¥|AED|SGD)\s*$", before, re.I)
-            out.append("foreign" if foreign else m.group(2).lower().rstrip("."))
+    unit = (r"(c\s?r\s?o\s?r\s?e\s?s?|cr\b|m\s?i\s?l\s?l\s?i\s?o\s?n\s?s?|mn\b|mln\b|l\s?a\s?k\s?h\s?s?|lacs?|"
+            r"b\s?i\s?l\s?l\s?i\s?o\s?n\s?s?|bn\b)")
+    for m in re.finditer(r"(?<![\d.,])(\d[\d,]*(?:\.\d+)?)\s*(?:\(?(?:INR|Rs\.?|₹)\)?\s*)?" + unit, transcript, re.I):
+        if _digits(m.group(1)) != d:
+            continue
+        before = transcript[max(0, m.start() - 14):m.start()]
+        if re.search(r"(USD|US\$|\$|EUR|€|£|GBP|JPY|¥|AED|SGD)\s*$", before, re.I):
+            out.append("foreign")
+            continue
+        u = re.sub(r"\s", "", m.group(2).lower()).rstrip(".")
+        money = re.search(r"(INR|Rs\.?|₹|rupees?)\s*$", before, re.I) or re.search(r"INR|Rs\.?|₹", m.group(0))
+        if u.startswith("cr"):
+            out.append(u)  # stated in crore somewhere: the summary's crore figure stands
+        elif money:
+            out.append(u)
     return out
 
 
@@ -286,12 +297,62 @@ def apply_fix(lib, call, transcript):
     return len(fixes)
 
 
+def recheck_units(lib):
+    """Once: re-check earlier unit corrections with the stricter rule (rupee amounts only) and undo any it no longer
+    supports - in the summary, its key figures and the copies (ZEN's Rs 150 crore capex had become Rs 15,000 crore
+    because the call also said "150 billion of TAM")."""
+    if lib.get("units_v", 1) >= 2:
+        return 0
+    undone = 0
+    for c in C.latest_per_company([c for c in lib["calls"].values() if c.get("summary")]):
+        p = C.here(c["summary"])
+        try:
+            t = p.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        note = re.search(r"\n*_Units corrected by Market Desk's check: (.*?)\._\n?", t)
+        if not note:
+            continue
+        txt, _ = C.get_text(c)
+        if not txt:
+            continue
+        keep, back = [], []
+        for cl in note.group(1).split("; "):
+            m = re.match(r"the call said ([\d.,]+) (\w+) = (Rs [\d.,]+ crores?)", cl)
+            if not m:
+                keep.append(cl)
+                continue
+            units = units_in_transcript(m.group(1), txt)
+            if units and not any(u.startswith("cr") for u in units):
+                keep.append(cl)
+            else:
+                back.append((m.group(3), "Rs " + m.group(1) + " crore"))
+        if not back:
+            continue
+        body = t[:note.start()] + (f"\n\n_Units corrected by Market Desk's check: {'; '.join(keep)}._\n" if keep else "\n") \
+            + t[note.end():]
+        for nw, old in back:
+            body = re.sub(r"(Rs\.?|INR|₹)\s*" + re.escape(CR_RE.search(nw).group(2)) + r"(\s*crores?)",
+                          lambda m: m.group(1) + " " + CR_RE.search(old).group(2) + m.group(2), body)
+        p.write_text(body, encoding="utf-8")
+        fix_metrics(c.get("metrics"), back)
+        propagate(lib, c, back, C.sector_of(lib, c))
+        undone += len(back)
+        C.say(f"    unit correction undone in {c['company']} {c.get('quarter', '')}: " + "; ".join(f"{a} -> {b}" for a, b in back))
+    lib["units_v"] = 2
+    return undone
+
+
 def step(lib, budget_dl=25, deadline=None):
     """Every latest summary: BSE cross-check; a suspected unit slip re-reads the transcript and fixes it."""
     import time
     import fundamentals
     fund = fundamentals.load()
     nq = fix_quarters(lib)
+    try:
+        recheck_units(lib)
+    except Exception as e:
+        C.say(f"  (earlier unit corrections not re-checked: {str(e)[:100]})")
     latest = C.latest_per_company([c for c in lib["calls"].values() if c.get("summary")])
     checked = flagged = fixed = dl = 0
     for c in latest:
