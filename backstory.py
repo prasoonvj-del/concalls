@@ -815,6 +815,15 @@ def step(mode="full", hard_stop=None):
                              c["date"]), reverse=True)
     if mode == "request":
         todo = [c for c in todo if c["code"] in asked]
+    # take turns: a company not written yet, then a rewrite (upgrade / refresh / new concall), so upgrades never stall
+    # the count of companies covered (8-9 Dec: nearly every slot went to turnaround rewrites, the count stood still)
+    first = [c for c in todo if c["code"] in asked]
+    fresh = [c for c in todo if c["code"] not in asked and (store.get(c["code"]) or {}).get("status") != "ok"]
+    redo = [c for c in todo if c["code"] not in asked and (store.get(c["code"]) or {}).get("status") == "ok"]
+    mixed = []
+    for i in range(max(len(fresh), len(redo))):
+        mixed += fresh[i:i + 1] + redo[i:i + 1]
+    todo = first + mixed
     write_meta(store, latest, todo, n_max)
     if not todo:
         say("  story so far: nothing waiting")
@@ -965,6 +974,11 @@ def write_meta(store, latest, todo, n_max):
     ok = [k for k, v in store.items() if v.get("status") == "ok" and v.get("v", 0) >= 4]
     week = (dt.date.today() - dt.timedelta(days=7)).isoformat()
     per_day = round(sum(1 for k in ok if (store[k].get("at") or "")[:10] > week) / 7)
+    redo = sum(1 for c in todo if (store.get(c["code"]) or {}).get("status") == "ok")
+    new_left = len(latest) - len(ok)
+    # companies alternate with rewrites, so about half the daily pace goes to companies not written yet
+    new_per_day = max(1, round(per_day * (0.5 if redo else 1.0)))
     META.write_text(json.dumps({"done": len(ok), "total": len(latest), "per_update": n_max, "per_day": per_day,
-                                "next": [c["company"] for c in todo[:12]],
+                                "new_per_day": new_per_day, "redo": redo, "new_left": new_left,
+                                "next": [c["company"] for c in todo if (store.get(c["code"]) or {}).get("status") != "ok"][:12],
                                 "at": dt.datetime.now(IST).isoformat(timespec="minutes")}, ensure_ascii=False), encoding="utf-8")
