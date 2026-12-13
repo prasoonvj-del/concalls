@@ -404,6 +404,17 @@ def collect(feeds, hours):
     seen = {k: v for k, v in seen.items() if v >= cutoff}
     C.DATA.mkdir(parents=True, exist_ok=True)
     SEEN_FILE.write_text(json.dumps(seen), encoding="utf-8")
+    try:  # outlets caught re-dating old pages as today's news (3 times in 30 days) are left out of every page
+        import freshness
+        bad = freshness.blocked_outlets(now)
+        if bad:
+            before = len(articles)
+            articles = [a for a in articles if not any(b in (a.get("source") or "").lower() or
+                                                       b.replace(" ", "") in (a.get("link") or "").lower() for b in bad)]
+            if before != len(articles):
+                say(f"  left out {before - len(articles)} articles from outlets that re-date old pages: {', '.join(sorted(bad))}")
+    except Exception as e:
+        say(f"  (re-dating outlets not checked: {e})")
     return articles, failed
 
 
@@ -1000,6 +1011,13 @@ def build(conf=None, log_failed=True):
         relevant = [s for s in relevant if id(s) not in bad]
     except Exception as e:
         say(f"  (settled-facts check skipped: {e})")
+    try:  # one-outlet stories: open the article, read the publisher's own date; old pages re-dated as new are left out
+        import freshness
+        old = freshness.check(relevant, now_utc)
+        stale_ids |= {s["title"] for s in relevant if id(s) in old}
+        relevant = [s for s in relevant if id(s) not in old]
+    except Exception as e:
+        say(f"  (freshness check skipped: {e})")
     by_cat = {}
     for s in relevant:
         by_cat.setdefault(s["category"], []).append(s)
@@ -1419,6 +1437,12 @@ def build_tab(tab, folders, opml, conf, pool, cache, offset, backup=None):
         if before != len(articles):
             say(f"  left out {before - len(articles)} articles from {', '.join(block)}")
     stories = group(articles)
+    try:  # old pages re-dated as new (checked for one-outlet stories)
+        import freshness
+        old = freshness.check(stories, dt.datetime.now(dt.timezone.utc), budget=60, limit=40)
+        stories = [s for s in stories if id(s) not in old]
+    except Exception as e:
+        say(f"  (freshness check skipped: {e})")
     for i, s in enumerate(stories, 1):
         s["id"] = offset + i
     is_tech = "tech" in tab.lower()
