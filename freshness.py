@@ -35,6 +35,8 @@ DATE_PATTERNS = [
     r'"datePublished"\s*:\s*"(\d{4}-\d{2}-\d{2})',
     r'<time[^>]+datetime="(\d{4}-\d{2}-\d{2})',
 ]
+TEXT_DATE = re.compile(r"(?i)(?:published|posted|updated|last updated)\s*(?:on|at)?\s*:?\s*(?:<[^>]+>\s*)*"
+                       r"(\d{1,2}\s+[A-Z][a-z]+\.?,?\s+20\d\d|[A-Z][a-z]+\.?\s+\d{1,2},?\s+20\d\d)")
 URL_DATE = re.compile(r"/(20\d{2})[/-](0[1-9]|1[0-2])[/-](0[1-9]|[12]\d|3[01])(?:/|-|$)")
 
 
@@ -59,7 +61,7 @@ def _real_url(link):
     try:
         from googlenewsdecoder import gnewsdecoder
         r = gnewsdecoder(link, interval=0)
-        return r.get("decoded_url") if r.get("status") else None
+        return r.get("decoded_url") if (r.get("status") or r.get("success")) else None
     except Exception:
         return None
 
@@ -82,6 +84,13 @@ def published(link):
         m = re.search(p, head, re.I)
         if m:
             return m.group(1)
+    m = TEXT_DATE.search(head)  # "Posted on: 5 December 2025" / "Updated: Dec 5, 2025"
+    if m:
+        for fmt in ("%d %B %Y", "%B %d %Y", "%d %b %Y", "%b %d %Y"):
+            try:
+                return dt.datetime.strptime(re.sub(r"[,.]", "", m.group(1)), fmt).strftime("%Y-%m-%d")
+            except ValueError:
+                pass
     return None
 
 
