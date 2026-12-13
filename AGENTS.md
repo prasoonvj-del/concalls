@@ -22,6 +22,7 @@ A free, automatic research site: https://prasoonvj-del.github.io/concalls/
 | `trackers.py` | Facts pulled from news (results, orders, broker calls, events, pivots, policy) and their checks; market prices (`SERIES`); week / month / quarter reviews |
 | `backstory.py` | "Story so far" and the business section: web research (Groq search -> Tavily -> Wikipedia/Google News) then Nemotron writes |
 | `segments.py`, `valuechain.py`, `decks.py`, `highlights.py`, `watch.py`, `timeline.py` | Business mix, theme value chains, investor decks, top-10, follow-through, company timelines |
+| `anchors.py` | Settled facts a story must not contradict (RBI repo rate): a recycled old headline stating a different rate is left out of every write-up; the anchor moves only on a new decision reported by 3+ outlets, 20+ days after the last |
 | `rising.py` | Rising businesses: a newer line growing fast inside a company (CDMO arm, defence unit) from the latest call / deck / profile; only companies whose material hints at one are read (no-AI filter, cached by summary); figures must be in the material, growth and share worked out in code |
 | `site_builder.py` | Turns `data/*.json` into `public/` (fingerprinted files) |
 | `web/app.js`, `web/app.css`, `web/index.html` | The site (plain JS, no build step) |

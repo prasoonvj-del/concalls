@@ -992,6 +992,14 @@ def build(conf=None, log_failed=True):
     own_sector(stories, cache)  # a story about one company sits in that company's sector
     save_cache(cache, now_utc)
     relevant = [s for s in stories if s["category"] != "Not market-relevant"]
+    stale_ids = set()
+    try:  # a recycled old story must not contradict a settled fact (13 Dec: "RBI keeps repo at 5.25%" after the hike to 6%)
+        import anchors
+        bad = anchors.stale(relevant, now_utc)
+        stale_ids = {s["title"] for s in relevant if id(s) in bad}  # titles: story numbers change every run
+        relevant = [s for s in relevant if id(s) not in bad]
+    except Exception as e:
+        say(f"  (settled-facts check skipped: {e})")
     by_cat = {}
     for s in relevant:
         by_cat.setdefault(s["category"], []).append(s)
@@ -1047,6 +1055,8 @@ def build(conf=None, log_failed=True):
         keys = [s["key"] for s in by_cat[c]]
         prev = cache["sections"].get(c)
         new = len(set(keys) - set(prev["keys"])) if prev else len(keys)
+        if prev and stale_ids and any(x.get("title") in stale_ids for x in prev.get("stories") or []):
+            prev = None  # the earlier write-up used a story now known to be stale: write it again
         if prev and not usable_brief(prev.get("text")):
             prev = None  # an earlier poor answer (no takeaway / too thin) is never kept
         if prev and prev.get("v") != (PF_V if c == "Personal Finance" else SEC_V):
