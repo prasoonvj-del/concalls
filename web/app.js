@@ -1787,6 +1787,13 @@
     if (!v || !(v.items || []).length) return "";
     return `<div class="card rb"><h2>Rising business <span class="m">a newer line growing fast that could lift growth and returns · from the ${esc(v.q)} call and deck · figures as stated</span></h2>${v.items.map(riseItem).join("")}</div>`;
   }
+  function lessonsHtml(L) {
+    const rows = Object.entries(L || {}).filter(([, v]) => (v.seen || []).length);
+    if (!rows.length) return "";
+    const what = { "no bullets": "write every item as its own bullet", fragments: "explain each bullet in full sentences", uses: "cover all the stories", "speaks to the reader": "write as neutral news" };
+    return `<div class="m" style="margin-top:10px">Lessons - when a section comes out weak, its next write-up is told what went wrong; the lesson is dropped after it comes out right twice:</div><ul class="list">${rows.map(([sec, v]) =>
+      `<li><b>${esc(sec)}</b>: ${v.fix.length ? `now told to ${v.fix.map((k) => what[k] || k).join(", ")}` : "came out right twice - lesson dropped"} <span class="m">· weak: ${esc(v.seen.slice(-3).join("; "))}</span></li>`).join("")}</ul>`;
+  }
   async function pageRising(names) {
     const R = await getRise();
     const st = store.get("rise", { q: "", sec: "", tag: "", w: false, lim: 30 });
@@ -2706,7 +2713,8 @@
       ${modelsCard((window.DESK_HEALTH || {}).models)}
       ${R.length && R[0].weak !== undefined ? `<div class="card"><h2>Write-up quality <span class="m">every section is measured after it's written - stories used, bullets explained in sentences, no repeats; a weak one is redone by the full-quality writer</span></h2>
         ${(R[0].weak || []).length ? `<div class="m">Still weak after the latest update (${esc(R[0].at.slice(5))}):</div><ul class="list">${R[0].weak.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`
-          : `<div class="m">Latest update (${esc(R[0].at.slice(5))}): every section measured fine.</div>`}</div>` : ""}
+          : `<div class="m">Latest update (${esc(R[0].at.slice(5))}): every section measured fine.</div>`}
+        ${lessonsHtml((window.DESK_HEALTH || {}).lessons)}</div>` : ""}
       ${errs.length ? `<div class="card"><h2>What failed recently</h2>${errs.slice(0, 12).map((e) => `<div class="m st-e">${esc(e)}</div>`).join("")}</div>` : ""}
       <div class="card"><h2>Recent updates <span class="m">${R.length} recorded</span></h2><div class="tw"><table class="tt">
         <tr><th>Finished</th><th>Kind</th><th>Minutes</th><th>AI answers</th><th>AI failures</th><th>Allowances used up</th><th>Write-ups kept from before</th></tr>

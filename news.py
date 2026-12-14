@@ -812,6 +812,49 @@ def drop_empty(text):
     return "\n".join(out)
 
 
+# lessons: when a section comes out weak, its next prompt names the problem (kept until it comes out right twice)
+LESSONS_FILE = C.DATA / "lessons.json"
+FIX = {"no bullets": "LAST TIME THIS PAGE CAME OUT WRONG: items were run together in paragraphs. Write EVERY news "
+                     "item as its own bullet line starting with '- ', one story per bullet, 1-3 sentences each.",
+       "fragments": "LAST TIME THIS PAGE CAME OUT WRONG: bullets were 5-6 word fragments. Explain each item in 1-3 "
+                    "full sentences: what happened, the figures, why it matters.",
+       "uses": "LAST TIME THIS PAGE CAME OUT WRONG: most stories were left out. Cover every story that is not an "
+               "exact duplicate; group small ones under the right heading.",
+       "speaks to the reader": "LAST TIME THIS PAGE CAME OUT WRONG: it addressed the reader. Write neutral news: no "
+                               "'you', 'the CA', 'his father'."}
+
+
+def lessons():
+    try:
+        return json.loads(LESSONS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def lesson_for(section):
+    L = lessons().get(section) or {}
+    return "\n\n" + "\n".join(FIX[k] for k in L.get("fix", []) if k in FIX) + "\n" if L.get("fix") else ""
+
+
+def learn(section, weak):
+    """Record how a section came out: a weak reason adds its fix to the next prompt; two good runs retire it."""
+    L = lessons()
+    e = L.setdefault(section, {"fix": [], "good": 0, "seen": []})
+    key = next((k for k in FIX if weak.startswith(k) or k in weak), None) if weak else None
+    if key:
+        if key not in e["fix"]:
+            e["fix"].append(key)
+        e["good"] = 0
+        e["seen"] = (e.get("seen", []) + [f"{dt.datetime.now(dt.timezone.utc):%m-%d %H:%M} {weak}"])[-10:]
+    elif e["fix"]:
+        e["good"] += 1
+        if e["good"] >= 2:
+            e["fix"], e["good"] = [], 0
+    if not e["fix"] and not e.get("seen"):
+        L.pop(section, None)
+    LESSONS_FILE.write_text(json.dumps(L, indent=1), encoding="utf-8")
+
+
 # a write-up must read like a news page, not a note to one person
 PERSONAL = re.compile(r"\bthe CA\b|\b(his|your) (retired |senior[- ]citizen )?(father|dad|family)\b|\bfor (you|him)\b|"
                       r"\byou (should|can|could|may|might|need)\b")
@@ -822,7 +865,7 @@ def weak_brief(text, n_in):
     uses too few of its stories, bullets that are fragments, or no bullets at all."""
     if not text:
         return ""
-    body = drop_empty(clean_ai(text))
+    body = drop_empty(clean_ai(tidy_brief(text)))  # measured after the code repairs: only what they can't fix counts
     if PERSONAL.search(body):
         return "speaks to the reader"
     bullets = [b for b in re.findall(r"(?m)^\s*[-*•]\s+(.+)$", body)]
@@ -880,9 +923,43 @@ def force_bullets(text):
     return "\n".join(out)
 
 
+def split_items(text):
+    """One bullet per news item: a bullet (or paragraph) that runs several stories together - each sentence closed by
+    its own citation, different stories - is split into one bullet per story. (14 Dec: Personal Finance came as one
+    long paragraph per heading; the measure said "no bullets" and the rewrite did the same.)"""
+    out = []
+    for ln in (text or "").split("\n"):
+        m = re.match(r"^(\s*[-*•+]\s+)(.*)$", ln)
+        if not m:
+            out.append(ln)
+            continue
+        body = m.group(2)
+        parts = re.split(r"(?<=\])\s*\.\s+(?=[A-Z₹\d])", body)
+        ids = [set(re.findall(r"\d+", " ".join(re.findall(r"\[([\d,\s]+)\]", p)))) for p in parts]
+        if len(parts) < 2 or any(not i for i in ids[:-1]):
+            out.append(ln)  # no citations to go by: keep as is
+            continue
+        groups = [[parts[0]]]  # sentences about the same story (shared ids) stay together
+        for prev, cur, p in zip(ids, ids[1:], parts[1:]):
+            if prev & cur or not cur:
+                groups[-1].append(p)
+            else:
+                groups.append([p])
+        if len(groups) < 2:
+            out.append(ln)
+            continue
+        out += [m.group(1) + ". ".join(x.strip().rstrip(".") for x in g) + "." for g in groups]
+    return "\n".join(out)
+
+
+def tidy_brief(text):
+    """Every code repair a write-up gets before it's measured and shown."""
+    return split_items(force_bullets(as_bullets(text)))
+
+
 def md_html(text):
     """Markdown -> HTML; [12, 40] become story chips the website makes clickable."""
-    h = C.md(clean_ai(drop_empty(force_bullets(as_bullets(text)))))
+    h = C.md(clean_ai(drop_empty(tidy_brief(text))))
     return re.sub(r"\[(\d+(?:\s*,\s*\d+)*)\]",
                   lambda m: "".join(f'<a class="r" data-id="{n}">{int(n) % 100000}</a>' for n in re.findall(r"\d+", m.group(1))), h)
 
@@ -1091,6 +1168,7 @@ def build(conf=None, log_failed=True):
         say(f"[{i}/{len(todo)}] {c} ({len(by_cat[c])} stories, {new} new)")
         head = (PF_PROMPT if c == "Personal Finance" else SECTION_PROMPT).format(cat=c, n=len(by_cat[c][:250]),
                                                                                   hours=conf["hours"])
+        head = head.replace("\n\nSTORIES:\n", lesson_for(c) + "\nSTORIES:\n", 1) if lesson_for(c) else head
         lines_c = [story_line(s) for s in by_cat[c][:250]]
         text, why = "", ""
         full = not late and (c == "Personal Finance" or (bulk_spent and rescues < MAX_RESCUES and time.time() < rescue_until))
@@ -1125,6 +1203,8 @@ def build(conf=None, log_failed=True):
         weak = weak_brief(text, len(by_cat[c])) if usable_brief(text) else ""
         if weak:
             C.HEALTH.setdefault("weak", []).append(f"{c}: {weak}")
+        if usable_brief(text):
+            learn(c, weak)
         if usable_brief(text):
             sections[c] = text
             ci = cited_ids(text)

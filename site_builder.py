@@ -537,6 +537,10 @@ def build(quiet=False):
                                     for k, v in x["verdict"].items()}
         except Exception as e:
             C.say(f"  (model list not added: {e})")
+        try:  # sections that came out weak and the fix their next prompt carries
+            H["lessons"] = json.loads((C.DATA / "lessons.json").read_text(encoding="utf-8"))
+        except Exception:
+            pass
         (data / "health.js").write_text(_js("DESK_HEALTH", None, H), encoding="utf-8")
     except Exception as e:
         C.say(f"  (status page data not added: {e})")
