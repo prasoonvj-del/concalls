@@ -38,9 +38,13 @@ GOLD = {8: True, 9: True, 10: True, 23: True, 40: True, 43: True, 49: True, 54: 
 WANT = re.compile(r"(?i)deepseek|qwen|glm|kimi|gpt-oss|llama-?[4-9]|mistral-(large|medium)|magistral|nemotron|"
                   r"minimax|grok|gemma-?[4-9]|phi-?[5-9]|command-[a-z]|ergo|amazon/|ernie|hunyuan|step-?\d|"
                   r"\b\d{3,4}b\b")  # + any model of 100B+ parameters, whatever its name
-SKIP = re.compile(r"(?i)vision|\bvl\b|-vl-|embed|guard|reward|coder|math|audio|tts|image|ocr|instruct-1m|distill|"
+SKIP = re.compile(r"(?i)embed|guard|reward|coder|math|audio|tts|image|ocr|instruct-1m|distill|"
                   r"\b(0\.\d|1|2|3|4|7|8|9|12|14)b\b|\bnano\b|preview-.*(image|tts)|-exp\b|safety|parse|rerank|"
                   r"retriev|translat|whisper|speech|-base\b")
+VISION = re.compile(r"(?i)vision|\bvl\b|-vl-")
+BIG = re.compile(r"(?i)super|ultra|large|\b\d{3,4}b\b")  # a vision model this size writes text too (Nemotron 3.5 Super VL)
+FRESH_DAYS, FRESH_CTX = 45, 128_000  # any free model this new with this much context gets an exam, whatever its family
+META = {}  # (section, id) -> {"created": date, "ctx": tokens} where the provider says (OpenRouter does)
 LIMITS = {"fast_secs": 60, "writer_secs": 240, "story_secs": 360}
 
 
@@ -92,6 +96,12 @@ def offered():
                 if not (i.endswith(":free") or (str(p.get("prompt")) in ("0", "0.0") and str(p.get("completion")) in ("0", "0.0"))):
                     continue
             ids.append(i)
+            if x.get("created") or x.get("context_length"):
+                try:
+                    made = dt.datetime.fromtimestamp(int(x.get("created") or 0), dt.timezone.utc).date().isoformat()
+                except Exception:
+                    made = ""
+                META[(sec, i)] = {"created": made, "ctx": int(x.get("context_length") or 0)}
         if ids:
             out[sec] = ids
     return out
@@ -112,8 +122,13 @@ def newcomers(m, found, per=5, total=10):
     cutoff = (dt.date.today() - dt.timedelta(days=90)).isoformat()
     pick = []
     for sec, ids in found.items():
-        good = [i for i in ids if WANT.search(i) and not SKIP.search(i)
-                and not (sec == "backup" and "gpt-oss" in i)]  # Groq's gpt-oss allowance is kept for web search
+        fresh = (dt.date.today() - dt.timedelta(days=FRESH_DAYS)).isoformat()
+
+        def wanted(i):
+            meta = META.get((sec, i)) or {}
+            new_lab = meta.get("created", "") >= fresh and meta.get("ctx", 0) >= FRESH_CTX  # e.g. Flint v1.1 (Dec 2026)
+            return (WANT.search(i) or new_lab) and not SKIP.search(i) and (not VISION.search(i) or BIG.search(i))
+        good = [i for i in ids if wanted(i) and not (sec == "backup" and "gpt-oss" in i)]  # Groq's gpt-oss allowance is kept for web search
         good.sort(key=_newness)
         seen, mine = set(), []
         for i in good:
