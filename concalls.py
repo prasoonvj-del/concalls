@@ -712,6 +712,12 @@ class Pool:
         """Who to try, in order, right now."""
         now = time.time()
         up = [a for a in self.chain if Pool.DOWN.get(Pool._dk(a), 0) <= now]
+        # OpenRouter's free allowance (50 a day) resets at 00:05 UTC; the monthly model check runs at 20:00 UTC on
+        # the 1st. Updates on the 1st leave it alone so the check can try OpenRouter's new models (17 Dec: Flint and
+        # Super VL could not be examined - the day's updates had used it up).
+        u = dt.datetime.now(dt.timezone.utc)
+        if u.day == 1 and not os.environ.get("MD_MODEL_CHECK"):
+            up = [a for a in up if a.provider != "OpenRouter"] or up
         return up or self.chain[-1:]
 
     DOWN = {}  # provider (+ Flash / Lite) -> resting until; shared, so a new pool doesn't retry a busy Google at once

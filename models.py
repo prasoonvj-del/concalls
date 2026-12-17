@@ -24,7 +24,10 @@ from pathlib import Path
 
 import requests
 
-import concalls as C
+import os
+
+os.environ["MD_MODEL_CHECK"] = "1"  # the reserved OpenRouter allowance on the 1st is for this check
+import concalls as C  # noqa: E402
 
 say = C.say
 FILE = C.DATA / "models.json"
@@ -38,7 +41,7 @@ GOLD = {8: True, 9: True, 10: True, 23: True, 40: True, 43: True, 49: True, 54: 
 WANT = re.compile(r"(?i)deepseek|qwen|glm|kimi|gpt-oss|llama-?[4-9]|mistral-(large|medium)|magistral|nemotron|"
                   r"minimax|grok|gemma-?[4-9]|phi-?[5-9]|command-[a-z]|ergo|amazon/|ernie|hunyuan|step-?\d|"
                   r"\b\d{3,4}b\b")  # + any model of 100B+ parameters, whatever its name
-SKIP = re.compile(r"(?i)lyria|music|veo|imagen|sora|kling|flux|embed|guard|reward|coder|math|audio|tts|image|ocr|instruct-1m|distill|"
+SKIP = re.compile(r"(?i)toolcall|lyria|music|veo|imagen|sora|kling|flux|embed|guard|reward|coder|math|audio|tts|image|ocr|instruct-1m|distill|"
                   r"\b(0\.\d|1|2|3|4|7|8|9|12|14)b\b|\bnano\b|preview-.*(image|tts)|-exp\b|safety|parse|rerank|"
                   r"retriev|translat|whisper|speech|-base\b")
 VISION = re.compile(r"(?i)vision|\bvl\b|-vl-")
