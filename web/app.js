@@ -2623,13 +2623,17 @@
   /** The source scout (sources.py): which sources the Tech / Auto / Sports write-ups use; what it added or retired. */
   function sourcesCard(S) {
     if (!S || !S.tabs) return "";
-    const tabs = Object.entries(S.tabs).filter(([, t]) => (t.top || []).length || (t.added || []).length);
-    if (!tabs.length) return "";
-    return `<div class="card"><h2>Sources <span class="m">Tech, Auto, Sports and Personal Finance · scored on every update by how often the write-up uses a source's stories (last 30 days) · new sources looked for weekly${S.scouted ? ", last " + esc(S.scouted) : ""}</span></h2>
+    const PAGES = ["Tech", "Auto", "Sports", "Personal Finance"];
+    const secs = Object.entries(S.tabs).filter(([k, t]) => !PAGES.includes(k) && (t.added || []).length);
+    const tabs = Object.entries(S.tabs).filter(([k, t]) => PAGES.includes(k) && ((t.top || []).length || (t.added || []).length));
+    if (!tabs.length && !secs.length) return "";
+    const secHtml = secs.length ? `<h3>Sectors</h3>${secs.map(([k, t]) => `<div class="m"><b>${esc(k)}</b>: ${t.added.map((a) => `${esc(a.name)} <span title="${esc(a.why || "")}">(since ${esc(a.since)})</span>`).join(" · ")}${(t.top || []).length ? ` · most used: ${t.top.slice(0, 3).map((r) => `${esc(r[0])} <b>${r[2]}</b>/${r[1]}`).join(", ")}` : ""}</div>`).join("")}` : "";
+    return `<div class="card"><h2>Sources <span class="m">Tech, Auto, Sports, Personal Finance and every sector · scored on every update by how often the write-up uses a source's stories (last 30 days) · new sources looked for weekly${S.scouted ? ", last " + esc(S.scouted) : ""}</span></h2>
       ${tabs.map(([tab, t]) => `<h3>${esc(tab)}</h3>
         <div class="m">Most used: ${(t.top || []).slice(0, 8).map((r) => `${esc(r[0])}${r[3] ? " <i>(added by the scout)</i>" : ""} <b>${r[2]}</b>/${r[1]}`).join(" · ") || "–"}</div>
         ${(t.added || []).length ? `<div class="m">On trial or added by the scout: ${t.added.map((a) => `${esc(a.name)} <span title="${esc(a.why || "")}">(since ${esc(a.since)})</span>`).join(" · ")}</div>` : ""}
         ${(t.unused || []).length ? `<div class="m">Never used by the write-up this month: ${t.unused.map(esc).join(", ")}</div>` : ""}`).join("")}
+      ${secHtml}
       ${(S.events || []).length ? `<h3>What the scout did</h3>${S.events.slice().reverse().slice(0, 12).map((e) => `<div class="m">${esc(e.at)} · ${esc(e.tab)}: <b>${esc(e.act)}</b> ${esc(e.name)} - ${esc(e.why)}</div>`).join("")}` : ""}
       <div class="m">Numbers: stories the write-up used / stories that made the page. Sources the scout added are dropped again if the write-up doesn't use them for 3 weeks; your own feeds are never removed.</div></div>`;
   }

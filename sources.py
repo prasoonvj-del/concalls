@@ -21,6 +21,11 @@ import concalls as C
 say = C.say
 FILE = C.DATA / "sources.json"
 TABS = ("Tech", "Auto", "Sports", "Personal Finance")
+# every sector of the morning brief is scouted too (17 Dec 2026), held to a quality bar: a publisher must already be
+# feeding the sector stories its write-up keeps using (3+ a month, 15%+ of its stories) and its own feed must be mostly
+# on that sector and about India. At most one new feed per sector a week, six in all.
+SECTOR_BAR = {"topic": 0.4, "india": 0.5, "cited": 3, "rate": 0.15}
+SECTOR_WEEKLY = 6
 # Personal Finance is held to a higher bar: quality over quantity
 BAR = {"Personal Finance": {"topic": 0.6, "india": 0.5, "cited": 2, "rate": 0.15}}
 DEFAULT_BAR = {"topic": 0.5, "india": 0.3, "cited": 1, "rate": 0.0}
@@ -71,6 +76,13 @@ SEEDS = {
                ("Firstpost Sports", "https://www.firstpost.com/commonfeeds/v1/mfp/rss/sports.xml"),
                ("News18 Cricket", "https://www.news18.com/commonfeeds/v1/eng/rss/cricket.xml")],
     "Tech": [("Geekman", "https://www.geekman.in/feed/")],
+    # sector trade publications (Indian, free RSS): on trial like any scout find - kept only if the write-up uses them
+    "Oil & Gas": [("ET EnergyWorld", "https://energy.economictimes.indiatimes.com/rss/topstories")],
+    "Power & Utilities": [("Mercom India", "https://www.mercomindia.com/feed")],
+    "Pharma & Healthcare Products": [("ET HealthWorld", "https://health.economictimes.indiatimes.com/rss/topstories")],
+    "Banks": [("ET BFSI", "https://bfsi.economictimes.indiatimes.com/rss/topstories")],
+    "Construction & Infrastructure": [("ET Infra", "https://infra.economictimes.indiatimes.com/rss/topstories")],
+    "Textiles & Apparel": [("Fibre2Fashion", "https://www.fibre2fashion.com/news/rss/latest-news.xml")],
     "Personal Finance": [("CardInsider", "https://www.cardinsider.com/blog/feed/"),
                          ("Livemint Money", "https://www.livemint.com/rss/money"),
                          ("ET Wealth", "https://economictimes.indiatimes.com/wealth/rssfeeds/837555174.cms")],
@@ -95,6 +107,18 @@ def added_feeds(tab):
     if _seed(d):
         save(d)
     return [{"url": a["url"], "name": a["name"], "folder": tab} for a in _tab(d, tab)["added"]]
+
+
+def sector_feeds():
+    """Feeds the scout added (or has on trial) for the brief's sectors - read with the morning brief."""
+    d = load()
+    if _seed(d):
+        save(d)
+    out = []
+    for tab, T in d.get("tabs", {}).items():
+        if tab not in TABS:
+            out += [{"url": a["url"], "name": a["name"], "folder": "Scout"} for a in T.get("added", [])]
+    return out
 
 
 def record(tab, top, cited_ids, sites):
@@ -168,11 +192,42 @@ def grade(tab, url, body):
         last = max((a["when"] for a in items if a.get("when")), default=None)
         return {"n": 0, "topic": 0, "india": 0, "items": len(items), "latest": last.strftime("%Y-%m-%d") if last else None}
     t = [f"{a['title']} {a.get('desc', '')}" for a in recent]
-    topic = sum(1 for x in t if re.search(TOPIC[tab], x, re.I)) / len(t)
+    if tab in TOPIC:
+        topic = sum(1 for x in t if re.search(TOPIC[tab], x, re.I)) / len(t)
+    else:  # a brief sector: words that mark its stories (learned from the latest brief), 2+ in an item
+        words = sector_words().get(tab, set())
+        topic = sum(1 for x in t if len(words & set(re.findall(r"[a-z]{4,}", x.lower()))) >= 2) / len(t) if words else 0
     india = sum(1 for x in t if re.search(INDIA, x, re.I)) / len(t)
     last = max((a["when"] for a in dated), default=None)
     return {"n": len(recent), "topic": round(topic, 2), "india": round(india, 2), "items": len(items),
             "latest": last.strftime("%Y-%m-%d") if last else None}
+
+
+_WORDS = {}
+
+
+def sector_words():
+    """Per sector, the 80 words most typical of its stories in the latest brief (vs all stories): no AI, no list."""
+    if _WORDS:
+        return _WORDS
+    try:
+        f = sorted((C.DATA / "news").glob("20*.json"))[-1]
+        st = json.loads(f.read_text(encoding="utf-8"))["stories"]
+        st = st if isinstance(st, list) else list(st.values())
+    except Exception:
+        return {}
+    from collections import Counter
+    allw, per = Counter(), {}
+    for x in st:
+        w = set(re.findall(r"[a-z]{4,}", f"{x.get('title', '')} {x.get('desc', '')}".lower()))
+        allw.update(w)
+        per.setdefault(x.get("cat", ""), Counter()).update(w)
+    n = len(st) or 1
+    for cat, c in per.items():
+        k = sum(1 for x in st if x.get("cat") == cat) or 1
+        lift = {w: (v / k) / (allw[w] / n) for w, v in c.items() if v >= 3}
+        _WORDS[cat] = {w for w, _ in sorted(lift.items(), key=lambda kv: -kv[1])[:80]}
+    return _WORDS
 
 
 def scout(opml, minutes=6):
@@ -186,7 +241,12 @@ def scout(opml, minutes=6):
     if d.get("scouted", "") > (dt.date.today() - dt.timedelta(days=7)).isoformat():
         return
     mine = N.read_opml(opml, [])
-    for tab in TABS:
+    sectors = [t for t in d.get("tabs", {}) if t not in TABS]
+    sector_added = 0
+    for tab in list(TABS) + sorted(sectors, key=lambda t: -sum(totals(x)[1] for x in _tab(d, t)["stats"].values())):
+        if time.time() > stop:
+            break
+        is_sector = tab not in TABS
         T = _tab(d, tab)
         have = {_domain(f["url"]) for f in mine} | {_domain(a["url"]) for a in T["added"]}
         # 1) retire: feeds the scout added that the write-up hasn't used in 3 weeks (after 3 weeks on the list)
@@ -210,13 +270,13 @@ def scout(opml, minutes=6):
             if tried > (dt.date.today() - dt.timedelta(days=60)).isoformat():
                 continue  # graded in the last 2 months
             seen, cited = totals(x)
-            bar = BAR.get(tab, DEFAULT_BAR)
+            bar = SECTOR_BAR if is_sector else BAR.get(tab, DEFAULT_BAR)
             if seen >= 3 and cited >= bar["cited"] and cited / seen >= bar["rate"]:
                 cands.append((cited, seen, name, site))
         cands.sort(reverse=True)
         added = 0
         for cited, seen, name, site in cands[:6]:
-            if added >= 2 or time.time() > stop:
+            if added >= (1 if is_sector else 2) or time.time() > stop or (is_sector and sector_added >= SECTOR_WEEKLY):
                 break
             T["tried"][_domain(site)] = today
             url, body = find_feed(site)
@@ -224,13 +284,14 @@ def scout(opml, minutes=6):
                 d["events"].append({"at": today, "tab": tab, "act": "skipped", "name": name, "why": "no RSS feed found"})
                 continue
             g = grade(tab, url, body)
-            bar = BAR.get(tab, DEFAULT_BAR)
+            bar = SECTOR_BAR if is_sector else BAR.get(tab, DEFAULT_BAR)
             ok = g["n"] >= 5 and g["topic"] >= bar["topic"] and g["india"] >= (bar["india"] if tab != "Sports" else 0.2)
             why = (f"{g['n']} items in 2 weeks, {int(100 * g['topic'])}% on {tab.lower()}, {int(100 * g['india'])}% about India; "
                    f"the write-up used {cited} of its {seen} stories this month")
             if ok:
                 T["added"].append({"name": name, "url": url, "site": site, "since": today, "why": why})
                 added += 1
+                sector_added += is_sector
                 say(f"  sources: added {name} to {tab} ({why})")
             d["events"].append({"at": today, "tab": tab, "act": "added" if ok else "skipped", "name": name, "url": url,
                                 "why": why if ok else "not good enough: " + why})

@@ -1026,6 +1026,8 @@ def build(conf=None, log_failed=True):
         import sources
         have = {f["url"] for f in feeds}
         feeds += [f for f in sources.added_feeds("Personal Finance") if f["url"] not in have]
+        have = {f["url"] for f in feeds}
+        feeds += [f for f in sources.sector_feeds() if f["url"] not in have]  # sector feeds the scout added
     except Exception as e:
         say(f"  (scout feeds not added: {str(e)[:80]})")
     say(f"\nMorning brief: reading {len(feeds)} feeds (skipping folders: {', '.join(conf['skip']) or 'none'})")
@@ -1211,6 +1213,12 @@ def build(conf=None, log_failed=True):
             C.HEALTH.setdefault("weak", []).append(f"{c}: {weak}")
         if usable_brief(text):
             learn(c, weak)
+            if c != "Personal Finance":  # source scout: which publishers this sector's write-up actually uses
+                try:
+                    import sources
+                    sources.record(c, by_cat[c][:250], {str(i) for i in cited_ids(text)}, SITES)
+                except Exception as e:
+                    say(f"  (sources not recorded for {c}: {str(e)[:60]})")
         if usable_brief(text):
             sections[c] = text
             ci = cited_ids(text)
