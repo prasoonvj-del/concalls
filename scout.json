@@ -1,0 +1,96 @@
+{
+ "sectors_with_words": 39,
+ "sample_words": {
+  "Markets & Flows": [
+   "among",
+   "analysts",
+   "bajaj",
+   "banking",
+   "benchmark",
+   "breakout",
+   "broad",
+   "closed",
+   "continue",
+   "cues",
+   "declined",
+   "down",
+   "drag",
+   "emerging",
+   "ends"
+  ],
+  "Global Markets & Macro": [
+   "activity",
+   "advisors",
+   "again",
+   "anthropic",
+   "apple",
+   "arabia",
+   "bitcoin",
+   "bowman",
+   "china",
+   "chip",
+   "chips",
+   "claims",
+   "commentary",
+   "confidence",
+   "contracts"
+  ],
+  "Economy & Policy": [
+   "access",
+   "agree",
+   "agreement",
+   "agreements",
+   "benefits",
+   "bilateral",
+   "bofa",
+   "boost",
+   "brussels",
+   "businesses",
+   "canada",
+   "carbon",
+   "cars",
+   "chapter",
+   "cheaper"
+  ]
+ },
+ "feeds": {
+  "Oil & Gas | ET EnergyWorld": {
+   "n": 10,
+   "topic": 0.7,
+   "india": 0.7,
+   "items": 10,
+   "latest": "2026-12-16"
+  },
+  "Power & Utilities | Mercom India": {
+   "n": 10,
+   "topic": 1.0,
+   "india": 0.5,
+   "items": 10,
+   "latest": "2026-12-16"
+  },
+  "Pharma & Healthcare Products | ET HealthWorld": {
+   "n": 10,
+   "topic": 0.5,
+   "india": 0.6,
+   "items": 10,
+   "latest": "2026-12-17"
+  },
+  "Banks | ET BFSI": {
+   "n": 10,
+   "topic": 0.9,
+   "india": 0.6,
+   "items": 10,
+   "latest": "2026-12-16"
+  },
+  "Construction & Infrastructure | ET Infra": {
+   "n": 9,
+   "topic": 0.67,
+   "india": 0.56,
+   "items": 9,
+   "latest": "2026-12-16"
+  },
+  "Textiles & Apparel | Fibre2Fashion": {
+   "err": "HTTP 403"
+  }
+ }
+}
