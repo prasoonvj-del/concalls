@@ -16,7 +16,10 @@ import re
 import concalls as C
 
 FILE = C.DATA / "anchors.json"
-START = {"repo": {"rate": 6.0, "date": "2026-12-04", "how": "RBI MPC 2-4 Dec 2026: +50 bps to 6.00% (rbi.org.in)"}}
+START = {"repo": {"rate": 6.0, "date": "2026-12-04", "move": "up",
+                  "how": "RBI MPC 2-4 Dec 2026: +50 bps to 6.00% (rbi.org.in)"}}
+UP = re.compile(r"(?i)\b(hike[sd]?|rais(e|es|ed)|increas(e|es|ed))\b")
+DOWN = re.compile(r"(?i)\b(cut[s]?|reduc(e|es|ed)|lower(s|ed)?|slash(es|ed)?)\b")
 REPO = re.compile(r"(?i)\brepo\b")
 RATE = re.compile(r"(\d{1,2}(?:\.\d{1,2})?)\s?(?:%|per ?cent|pc\b)")
 DECIDE = re.compile(r"(?i)\b(hike[sd]?|rais(e|es|ed)|cut[s]?|reduc(e|es|ed)|lower(s|ed)?|unchanged|keeps?|kept|holds?|"
@@ -55,7 +58,8 @@ def update(stories, now):
         if when < cur["date"] or (now.date() - __import__("datetime").date.fromisoformat(cur["date"])).days < 20:
             continue
         new = nums[-1]  # "to 6%" / "from 5.5% to 6%": the last figure is the new rate
-        a["repo"] = {"rate": new, "date": when, "how": f"{s.get('outlets')} outlets: {s['title'][:120]}"}
+        move = "up" if new > cur["rate"] else "down" if new < cur["rate"] else "same"
+        a["repo"] = {"rate": new, "date": when, "move": move, "how": f"{s.get('outlets')} outlets: {s['title'][:120]}"}
         C.say(f"  settled facts: repo rate now {new}% ({s['title'][:90]})")
         break
     FILE.write_text(json.dumps(a, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -65,11 +69,16 @@ def update(stories, now):
 def stale(stories, now):
     """Stories whose headline contradicts a settled fact: left out (and named in the log)."""
     a = update(stories, now)
-    rate = a["repo"]["rate"]
+    rate, move = a["repo"]["rate"], a["repo"].get("move", "")
+    recent = (now.date() - __import__("datetime").date.fromisoformat(a["repo"]["date"])).days <= 55
     out = []
     for s in stories:
-        nums = _repo_claim(s.get("title", ""))
-        if nums and rate not in nums:
+        t = s.get("title", "")
+        nums = _repo_claim(t)
+        # the wrong direction: "after RBI cuts repo rate by 25 bps" within two months of a hike (17 Dec: a recycled one)
+        wrong_way = recent and REPO.search(t) and not FUTURE.search(t) and re.search(r"(?i)\brbi\b", t) and (
+            (move == "up" and DOWN.search(t) and not UP.search(t)) or (move == "down" and UP.search(t) and not DOWN.search(t)))
+        if (nums and rate not in nums) or wrong_way:
             out.append(s)
             C.say(f"  left out (contradicts RBI's repo rate of {rate:g}% set {a['repo']['date']} - old story?): "
                   f"{s['title'][:100]}")

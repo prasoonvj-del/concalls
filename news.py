@@ -866,7 +866,30 @@ PERSONAL = re.compile(r"\bthe CA\b|\b(his|your) (retired |senior[- ]citizen )?(f
                       r"\byou (should|can|could|may|might|need)\b")
 
 
-def weak_brief(text, n_in):
+FILLER_TITLE = re.compile(
+    r"(?i)\blive\b|stocks? to (buy|watch|sell)|stocks in news|trade setup|trading (guide|setup)|day trading|"
+    r"prediction|outlook (for|today)|buy,? sell,? or hold|pre-opening|opening bell|news archive|results? - |"
+    r"quarterly results of|nine months results|yearly results|top (gainers|losers)|gainers and losers|ahead of market|"
+    r"market pulse|recommendations? for|two trades|trades for today|to buy (tomorrow|today|for)|target price|"
+    r"stock market today:|sensex today|nifty today|closing bell|market wrap|what weighed")
+
+
+def useful_count(stories):
+    """Stories worth a line in a write-up (not tip lists, live blogs, setups, listings), near-repeats counted once."""
+    seen, n = set(), 0
+    for x in stories:
+        t = x.get("title", "")
+        if FILLER_TITLE.search(t):
+            continue
+        k = " ".join(sorted(set(re.findall(r"[a-z]{4,}", t.lower())))[:60])
+        if k in seen:
+            continue
+        seen.add(k)
+        n += 1
+    return n
+
+
+def weak_brief(text, n_in, n_useful=None):
     """Measured quality of a section write-up (no AI). Returns the reason it's weak, or "" if it's fine:
     uses too few of its stories, bullets that are fragments, or no bullets at all."""
     if not text:
@@ -878,6 +901,9 @@ def weak_brief(text, n_in):
     if n_in >= 5 and not bullets:
         return "no bullets"
     used = cited_ids(body)
+    # the bar counts only stories worth a line: live blogs, tip lists, trade setups, predictions, result listings and
+    # archive pages are not (Markets & Flows on 17 Dec: 121 stories, most of them those - 8 used was right)
+    n_in = n_useful if n_useful is not None else n_in
     if n_in >= 30 and len(used) < max(6, 0.08 * n_in):
         return f"uses {len(used)} of {n_in} stories"
     words = [len(re.sub(r"\[[\d,\s]+\]|\*\*", "", b).split()) for b in bullets]
@@ -1196,7 +1222,7 @@ def build(conf=None, log_failed=True):
                 text = ask_fitted(bulk, head, lines_c, label=c)
             except C.AIError as e:
                 why = str(e)
-        weak = weak_brief(text, len(by_cat[c])) if usable_brief(text) else ""
+        weak = weak_brief(text, len(by_cat[c]), useful_count(by_cat[c])) if usable_brief(text) else ""
         if (not usable_brief(text) or weak) and not full and not late and rescues < MAX_RESCUES \
                 and time.time() < min(rescue_until, sectors_until):
             # the everyday writers are used up, or the answer measured weak: a full-quality writer does this one
@@ -1208,7 +1234,7 @@ def build(conf=None, log_failed=True):
                     text = again
             except C.AIError as e:
                 why = str(e)
-        weak = weak_brief(text, len(by_cat[c])) if usable_brief(text) else ""
+        weak = weak_brief(text, len(by_cat[c]), useful_count(by_cat[c])) if usable_brief(text) else ""
         if weak:
             C.HEALTH.setdefault("weak", []).append(f"{c}: {weak}")
         if usable_brief(text):
