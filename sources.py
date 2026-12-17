@@ -82,7 +82,6 @@ SEEDS = {
     "Pharma & Healthcare Products": [("ET HealthWorld", "https://health.economictimes.indiatimes.com/rss/topstories")],
     "Banks": [("ET BFSI", "https://bfsi.economictimes.indiatimes.com/rss/topstories")],
     "Construction & Infrastructure": [("ET Infra", "https://infra.economictimes.indiatimes.com/rss/topstories")],
-    "Textiles & Apparel": [("Fibre2Fashion", "https://www.fibre2fashion.com/news/rss/latest-news.xml")],
     "Personal Finance": [("CardInsider", "https://www.cardinsider.com/blog/feed/"),
                          ("Livemint Money", "https://www.livemint.com/rss/money"),
                          ("ET Wealth", "https://economictimes.indiatimes.com/wealth/rssfeeds/837555174.cms")],
