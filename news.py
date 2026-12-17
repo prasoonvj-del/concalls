@@ -407,6 +407,12 @@ def collect(feeds, hours):
     try:  # outlets caught re-dating old pages as today's news (3 times in 30 days) are left out of every page
         import freshness
         bad = freshness.blocked_outlets(now)
+        # a big source (15+ articles this run, e.g. ScanX ~100) is not shut out for a few old pages: those are still
+        # caught one by one when opened; whole-outlet blocking is for small outlets that mostly recycle (DD News)
+        n_by = {}
+        for a in articles:
+            n_by[(a.get("source") or "").lower()] = n_by.get((a.get("source") or "").lower(), 0) + 1
+        bad = {b for b in bad if b in freshness.START_BLOCK or sum(v for k, v in n_by.items() if b in k) < 15}
         if bad:
             before = len(articles)
             articles = [a for a in articles if not any(b in (a.get("source") or "").lower() or
