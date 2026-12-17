@@ -38,7 +38,7 @@ GOLD = {8: True, 9: True, 10: True, 23: True, 40: True, 43: True, 49: True, 54: 
 WANT = re.compile(r"(?i)deepseek|qwen|glm|kimi|gpt-oss|llama-?[4-9]|mistral-(large|medium)|magistral|nemotron|"
                   r"minimax|grok|gemma-?[4-9]|phi-?[5-9]|command-[a-z]|ergo|amazon/|ernie|hunyuan|step-?\d|"
                   r"\b\d{3,4}b\b")  # + any model of 100B+ parameters, whatever its name
-SKIP = re.compile(r"(?i)embed|guard|reward|coder|math|audio|tts|image|ocr|instruct-1m|distill|"
+SKIP = re.compile(r"(?i)lyria|music|veo|imagen|sora|kling|flux|embed|guard|reward|coder|math|audio|tts|image|ocr|instruct-1m|distill|"
                   r"\b(0\.\d|1|2|3|4|7|8|9|12|14)b\b|\bnano\b|preview-.*(image|tts)|-exp\b|safety|parse|rerank|"
                   r"retriev|translat|whisper|speech|-base\b")
 VISION = re.compile(r"(?i)vision|\bvl\b|-vl-")
@@ -141,7 +141,9 @@ def newcomers(m, found, per=5, total=10):
                 continue
             mine.append((sec, i))
         pick += mine[:per]
-    pick.sort(key=lambda x: _newness(x[1]))
+    # new labs and big models first: the exam often runs out of time after 4-5 newcomers
+    pick.sort(key=lambda x: (not (META.get(x) or {}).get("created", "") >= (dt.date.today() - dt.timedelta(days=FRESH_DAYS)).isoformat(),
+                             not BIG.search(x[1]), _newness(x[1])))
     return pick[:total]
 
 
@@ -327,6 +329,7 @@ def monthly(minutes=50):
         say("Model check: no provider answered - nothing changed")
         return
     say("Model check: providers offer " + ", ".join(f"{s} {len(v)}" for s, v in found.items()))
+    say("  free on OpenRouter: " + ", ".join(found.get("openrouter", [])))
     P = {"pivots": exam_pivots(), "change": exam_change(), "link": exam_link()}
     check = {"at": now_ist(), "offered": {s: len(v) for s, v in found.items()}, "results": [], "changes": []}
     # today's models first, on the same day and the same material, so the comparison is fair
