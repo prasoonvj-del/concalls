@@ -1,0 +1,155 @@
+# Auto Components: what managements are saying (Q2 FY27)
+
+## Big picture
+**Strong growth across the board** – 85 companies reported Q2 FY27; the vast majority posted double-digit revenue growth (median ~30% YoY) driven by robust domestic demand across 2W, PV, CV and 3W segments, GST 2.0 tailwinds, and a replacement cycle. **EV penetration accelerating** – 2W EV share ~11% (Hero, Bajaj, TVS read-acrosss); EV revenue contribution rising sharply for component suppliers (Sona BLW 51% of auto sales, UNO Minda 102% YoY green mobility growth, Endurance 185% YoY standalone EV sales). **Margins under pressure from commodity inflation** – aluminium, steel, copper, rubber up 20-50% YoY; pass-through lags of 1-3 quarters compressing reported EBITDA margins despite absolute EBITDA growth. **Capex cycle in full swing** – aggregate capex guidance runs into tens of thousands of crores (Bharat Forge ₹1,300 cr Baramati, UNO Minda ₹5,200 cr pipeline, Sansera ₹800 cr, Endurance ₹1,250 cr consolidated, Samvardhana Motherson ₹6,000 cr). **Exports diverging** – US/NA strong (Rolex Rings, Ramkrishna Forgings, Uniparts), Europe mixed (Bharat Forge, Alicon, Varroc restructuring), China+1 driving new orders.
+
+## Where the industry is heading
+**Business model so far** – Indian auto components historically grew as low-cost Tier-1/Tier-2 suppliers to domestic OEMs, leveraging labour arbitrage and forging/casting/machining capabilities. Last ~5 years: shift toward higher value-add (machining, assembly, electronics), import substitution, and export-led growth; EV transition forcing new product lines (motors, controllers, battery packs, lightweighting). [Background]
+
+**Shifts underway**
+- **EV component localisation & content rise** – **scaling** – Sona BLW (BEV 51% of auto sales, traction/suspension motors ₹1,400 cr run-rate), UNO Minda (green mobility +102% YoY, EV systems/chargers/controllers), Endurance (battery pack SOP for 2W/4W, 2W line 18k packs/month), Suprajit (TFT clusters, electronic throttle, 50% SED growth), Triton (TPMS LOIs from Bosch/Sensata/Aumovio, 100% YoY EV growth). Why: OEMs demanding localised EV powertrain, electronics, braking; content per EV 2-3x ICE.
+- **Non-auto diversification (aerospace, defense, data centers, renewables, electronics)** – **early to scaling** – Bharat Forge (aerospace USD 100-120 mn lifecycle, defense ₹10,950 cr order book, semiconductor double-digit USD mn), Sansera (ADS order backlog ₹58.7 bn, Safran win, defense facility Q3 FY27, semiconductor 2nd customer Q3), Samvardhana Motherson (consumer electronics ₹7,500 cr capex, GF3 trial production, medical devices Irillic), Alicon (data center cooling housings SOP March, tractor non-auto), Pitti (data centers 7% revenue, ₹740 cr cumulative capex), Ratnaveer (CCL plant trial Dec 2026, 5 lines by Apr 2028). Why: Reduce auto cyclicality, higher margins, policy tailwinds (PLI, defense indigenisation).
+- **Export market share gains via China+1 / India-as-hub** – **scaling** – Rolex Rings (US component revenue 2x YoY, auto comp 54% of sales), Ramkrishna Forgings (casting export breakthrough North America LV ₹272 cr orders, Europe share 41%), Uniparts (construction 49% YoY, US data centers/AI, Mexico facility Nov dispatch), Craftsman (India export hub for ≤1.5L gasoline engines, <150cc 2W aggregates), NRB (Unitec JV Aurangabad Apr 2027 for industrial gearboxes), Gabriel (FORVIA seating JV, HL Mando/Klemove). Why: Global OEMs de-risking China, India cost advantage 25%+ vs Europe (Schaeffler), policy support (PLI, FTAs).
+- **Lightweighting & aluminium intensity rising** – **scaling** – ASK (ALPS 69% YoY, HPDC alloy wheels commercial Aug 2026, kit value EV ₹1,250-1,300 vs ICE ₹950), Uno Minda (casting +57% YoY, 4W alloy wheels 6.3M→9M capacity, 2W 11.8M target), Steel Strips (alloy wheels 45% of revenue, EBITDA/wheel 40% higher than steel), Craftsman (aluminium capacity expanding, HPDC/LPDC/gravity for PV structural), Endurance (4W casting expansion Shendra/Chakan/Chennai/Vallam, AURIC Shendra SOP Sep 2026). Why: EV battery weight, CAFE norms, premiumisation driving aluminium per vehicle.
+- **Backward integration & process control** – **early** – Sansera (Sansera-Nichidai JV forging presses, steering driveline), Endurance (Fondalpress acquisition €1M net for 16 HPDC machines to insource Stöferle castings), UNO Minda (greenfield aluminium die casting Hosur ₹510 cr), Craftsman (DR Axion Plant-2 trial, HPDC Hosur Unit 3), Pitti (Koppal alloy steel plant ordering 2-3 months). Why: Secure supply, improve margins, capture more value chain.
+
+**Government push**
+- **PLI schemes (ACC, Auto, ECMS)** – reward local cell manufacturing, components, electronics [Govt: MHI, ongoing]. Beneficiaries: Exide (6 GWh commissioned, PLI clarity awaited for Line 4), Ratnaveer (CCL approved under ECMS 25% capex incentive), Samvardhana Motherson (consumer electronics GF3), Sansera (semiconductor), Pitti (data centers).
+- **FAME/PM-eBus Sewa** – electric bus demand [Govt: MHI, Nov 2026 payment security portal for 38,000 e-buses]. Beneficiaries: OEMs (Tata, Olectra, JBM), component suppliers (battery, motor, charging).
+- **Bharat NCAP 2.0 / ABS mandates** – safety content per vehicle [Govt: MoRTH, Dec 2026 rollout; pending 2W ABS from 2028]. Beneficiaries: Triton (TPMS, CAFE norms driving 10%→50-70% penetration), Endurance (ABS 1.54M capacity by Q4 FY27), Suprajit (electronic throttle, clusters), Minda (sensors/ADAS).
+- **Scrapping policy / formal recycling** – [Govt: Env Ministry, Nov 2026 tightened rules]. Beneficiaries: Tinna Rubber (MRP 20,000 TPA, rCB, pyrolysis), Horizon Reclaim (pyrolysis oil, reclaimed rubber), GRP (reclaim rubber, pyrolysis 45k TPA target Mar 2027).
+- **Defence indigenisation / iDEX** – [Govt: MoD, ongoing]. Beneficiaries: Bharat Forge (ATAGS 184 guns, CQB), Sansera (MMRFIC anti-drone/EW radars), NRB (MTR AS9100D for fighter landing gear), Steelcast (GET 1.5%→6% by FY29).
+- **Railway modernisation / Vande Bharat / freight corridor** – [Govt: Railways, ongoing]. Beneficiaries: Kalyani Cast-Tech (Gati Shakti terminal, ICD, wagon RDSO Stage 1), Pitti (traction motor/railway 27% revenue), Simplex (coke oven doors, bogies), Shivalik (data centers, BESS).
+- **GST 2.0 / rate cuts** – affordability boost [Govt: GST Council, 2026]. Beneficiaries: Broad-based – 2W, PV, CV demand up 15-35% YoY in Q2 (SIAM data cited by multiple).
+- **US tariff relief on auto/aircraft parts** – [Govt: US, Dec 2026]. Beneficiaries: Exporters (Rolex Rings, Ramkrishna, Uniparts, Sansera aerospace).
+- **India-EU CEPA / Canada CEPA** – tariff cuts on 84% goods [Govt: Cabinet, Dec 2026]. Beneficiaries: Auto component exporters to EU/Canada.
+
+## Demand outlook - consensus and divergence
+**Consensus: Domestic demand strong, H2 moderation on high base** – Most managements cite Q2 industry production up 18-35% YoY (SIAM: 2W +16.5%, PV +25%, CV +34%, 3W +24%). **Hero MotoCorp, Bajaj Auto, TVS Motor read-acrosss** point to mid-to-high single digit H2 volume growth. **ASK** expects 2W industry ~10% medium term. **Endurance** sees India economy strong, domestic demand/investment driven. **Sundram Fasteners** expects H2 to mirror H1 (~25% growth). **Minda Corp** sees PV +25%, CV +34% in Q2. **Divergence: Export outlook** – **Rolex Rings, Ramkrishna Forgings, Uniparts** report strong US/NA demand; **Bharat Forge, Alicon, Varroc** flag Europe "churn" / softness (Bharat Forge Europe EBITDA 3.1%, Varroc Italy restructuring); **Tenneco** sees Western GDP contraction, Chinese competition, US tariff threats. **Divergence: Tractor segment** – **Kirloskar Ferrous, Pritika, Escorts read-across** note softening in H2 due to uneven monsoon; **MM Forgings, Steel Strips** see steady tractor demand with market share gains. **Divergence: EV pace** – **Sona BLW** (US EV flat QoQ, India 2W/3W strong), **UNO Minda** (EV 2W registrations +91% YoY, 11% penetration), **Endurance** (2W EV strong, 4W nominations), **Suprajit** (EV penetration 15-16% by 2030), **ASK** (projects 20% 2W EV penetration in 2 years).
+
+## Costs, raw materials & margins
+**Commodity inflation universal** – Aluminium +20-50% (ASK, Alicon, Endurance, Uno Minda ₹260-270 cr quarterly impact), Steel +15-30% (Ramkrishna, Kirloskar, MM Forgings, Sterling Tools tungsten carbide +300%), Copper +50-54% (MSWIL, Suprajit, Triton), Rubber/NR +25-40% (Apollo, JK Tyre, Ceat, Mahindra read-across). **Pass-through lags 1-3 quarters** – MSWIL (copper 3-6 months), Sundram (domestic OE 1-month lag, export/aftermarket longer), Schaeffler (50% recovered, 80-85% historical), Varroc (agreed recovery >₹114 cr not received cash), Tenneco (non-indexed oil/rubber/plastic partial recovery, no timeline). **Margin compression despite absolute EBITDA growth** – ASK (reported 11.8% vs adjusted ~13.5% denominator effect), Sona BLW (23% vs 25.3% YoY, mix + freight), UNO Minda (11% vs 11.5% YoY, commodity dilution), Endurance (consolidated 12.1%, standalone 10.5%), Gabriel (8.8%), Schaeffler (18.7% -149 bps YoY). **Wage/freight inflation** – ASK (Haryana min wage +35%), Sterling Tools (min wage Haryana/Rajasthan/UP), Suprajit (electronics component cost + logistics), Pricol (bare PCB, memory, forex, labor), Carraro (steel, casting, energy, logistics, supplier labor). **Cost actions** – Operating leverage (SJS exited low-margin SKUs, gross margin 56.5%), automation (Menon Bearings robotic cells 2.5-3.5 yr ROI, Sansera machine shop automation ₹24 cr), localization (Schaeffler 80%→85%, Endurance Fondalpress, UNO Minda greenfield Hosur), price hikes (Apollo 13-15% replacement, JK Tyre 4-5% Q3 planned, Ceat 1-1.5% margin headwind Q4).
+
+## Capex & capacity
+**Aggregate capex massive** – Bharat Forge ₹1,300 cr Baramati (100k tons forging + machining, trials Q1 FY28), UNO Minda ₹5,200-5,300 cr pipeline (16 projects, greenfield Hosur ₹510 cr, TGSIN JV ₹670 cr), Samvardhana Motherson ₹6,000 cr ±10% (60% non-auto, 17 facilities, 10 operational FY27), Endurance ₹1,250 cr consolidated (India ₹1,100 cr), Sansera ₹800 cr (50% ADS), Ramkrishna Forgings ₹550 cr (revised from ₹350 cr), Steel Strips ₹600 cr+ FY27 (Bhuj ₹420 cr, Dappar ₹120 cr, Sambhajinagar ₹1,400 cr over 60 months), Craftsman ₹1,600-1,700 cr (H1 ₹1,100 cr, Q3 ₹500-600 cr), Varroc ₹500-550 cr, Alicon ₹150 cr (Pune 12k TPA Apr 2027), ASK ₹700 cr FY27 + ₹500 cr FY28, Suprajit ₹200 cr, Sundram ₹400 cr (H1 ₹281 cr), Schaeffler ₹500 cr CY26, Timken 8-10% of sales, NRB (Unitec JV Aurangabad Apr 2027), Pitti ₹740 cr cumulative (new ₹450 cr), Ratnaveer ₹338 cr CCL + ₹86 cr solar (5 lines by Apr 2028), Steelcast ₹151 cr (11,750 TPA, EAF for 3.5 ton pieces), Simplex ₹25 cr (fabrication 500→1,500 t/month). **Capacity utilisation high** – Rolex Rings 65%→70-72% FY27, Endurance 85-90%, Apollo 80-85%, JK Tyre >90%, Kross extruded axle 80%→100% Q3/Q4, Sansera Sweden 80-85%, NRB Bharuch 60%→70-75% FY27, UNO Minda 4W alloy 6.3M→9M, 2W 11.8M target. **Greenfield/new plants** – 30+ new facilities across sector (UNO Minda 16, Samvardhana 17, Endurance multiple, Craftsman multiple, Sansera ADS 120k sq ft, Ratnaveer CCL, Pitti Bangalore consolidation, Steel Strips Sambhajinagar, etc.)
+
+## What changed since last quarter
+**Guidance raised** – ASK (net revenue high teens, exports >₹180 cr), MM Forgings (FY27 revenue >₹2,000 cr from ₹1,800-1,900 cr), Steelcast (revenue growth ~30% from ~25%), Fiem (capex ₹150 cr from ₹100 cr), Endurance (India capex ₹1,100 cr from ₹800 cr, consolidated ₹1,250 cr from ₹800 cr), Ramkrishna (capex ₹550 cr from ₹350 cr), Craftsman (full year ~₹1,600-1,700 cr), Sansera (capex ₹800 cr from ₹500-800 cr range), Lumax Industries (revenue growth 25%+ from 20%+), Lumax Auto (revenue growth 20-25% from implied 12-14%), Dhoot Transmission (growth 40-45% from 25-30%, capex ₹750 cr). **Guidance maintained** – Most others (Sona BLW 23-25% EBITDA band, UNO Minda 11%±50bps, Bharat Forge H2 stronger, Alicon 12-15% adjusted growth, Suprajit 12-13.5% EBITDA, Sundram H2 mirror H1, Schaeffler ₹500 cr capex, Timken 8-10% capex). **Tone shifts** – Bosch (cut H2 outlook to modest on inflation/monsoon/rate hikes), Pricol (cautious on input cost headwinds), Rico Auto (negative – "worst quarter" on air freight ₹40 cr), Kirloskar Ferrous (cautious on tubes/tractor), Synergy Green (mixed – margins hit by input costs), Carraro (cautious on margins), SKF India (mixed – margin compression QoQ). **New risks** – Geopolitical (West Asia) freight/energy spikes (Apollo, JK Tyre, Ceat, Pricol, Sterling, Carraro, Tenneco), China steel import price risk (SKF Industrial 55% imported), US tariff uncertainty (Tenneco, Varroc legal disputes), Karnataka min wage +30% (Sansera ₹167M provision), Romania restructuring (Varroc, Bharat Forge CDP), Europe "churn" (Samvardhana, Bharat Forge, Varroc). **Delivered promises** – ASK (HPDC alloy wheels commercial Aug 3, 20th plant mid-Jan 2027), Endurance (Battery pack 2W SOP Hero, AURIC Shendra SOP, Waluj brakes, Bidkin alloy wheels), UNO Minda (Kharkhoda 4W alloy Phase 1, Bawal HPDC 4/6 lines, Manesar→Farrukhnagar), Samvardhana (Autoelectric full quarter, Yutaka 2 months, PCB greenfield operational, 10/17 facilities FY27), Sansera (Surface treatment NADCAP, defense relocation Q3, Sansera-Nichidai JV forging presses), Bharat Forge (ATAGS bulk clearance, QIP done, JSA/K-Drive 50% growth), Rolex Rings (buyback ₹180 cr H1, debt-free), Ramkrishna (debt reduction ₹126 cr H1, railway wheels JV inspection), Suprajit (GCM restructuring complete, STC building Q3), Triton (NCLT merger approved, tax shield ₹5.17 cr, TPMS LOIs converting).
+
+## What we were watching
+- ✅ **Govt: Finance Ministry directs ministries to prioritise EVs for staff cars (Nov 2026)** – **Auto +, EVs +** – UNO Minda (green mobility +102% YoY), Sona BLW (BEV 51% auto sales), Endurance (EV sales +185% YoY), Suprajit (SED +50% YoY), ASK (EV kit value ₹1,250-1,300 vs ICE ₹950).
+- ✅ **Government: launched payment security portal for over 38000 e-buses under PM-eBus Sewa (Nov 2026)** – **Electric buses +, Auto +** – OEMs (Tata, Olectra, JBM) and component suppliers (battery, motor, charging) – not directly cited but policy tailwind for EV ecosystem.
+- ◐ **Environment Ministry: Scrapping rules tightened to bring ageing vehicles into formal recycling (Nov 2026)** – **Auto -, Metal -** – Tinna Rubber (MRP 20k TPA, rCB, pyrolysis), Horizon Reclaim (pyrolysis oil, reclaimed rubber), GRP (reclaim rubber, pyrolysis 45k TPA target) – benefiting from formal recycling push.
+- ✅ **US Govt: US tariff relief for Indian aircraft parts (Dec 2026)** – **Aircraft parts makers +** – Sansera (aerospace Safran win, Airbus ₹160 cr order Dec 2026), Bharat Forge (aerospace USD 100-120 mn lifecycle), Pitti (data centers, power gen), Ramkrishna (non-ferrous aerospace/defense).
+- ✅ **RBI: repo-linked lending rates hiked by 50 bps (Dec 2026)** – **Home, auto loan borrowers -** – Multiple managements cite rate hikes as demand risk (Bosch, Schaeffler, Carraro, Sterling, Kirloskar, Synergy).
+- ✅ **RBI: hiked benchmark interest rates by 50 bps (Dec 2026)** – **Realty and auto -, Banks +** – Same as above; auto loan cost increase may dampen PV/2W demand in H2.
+- ✅ **Ministry of Road Transport: Bharat NCAP 2.0 safety protocol rollout (Dec 2026)** – **Auto manufacturers +** – Triton (TPMS CAFE norms 10%→50-70% penetration), Endurance (ABS 1.54M capacity), Suprajit (electronic throttle, clusters), Minda (sensors/ADAS), SJS (chrome plating, displays).
+- ◐ **Maharashtra govt: Auto scheme with restrictive eligibility criteria (Dec 2026)** – **Bajaj Auto +, Mahindra -, TVS Motor -** – Not directly addressed in calls; state-level incentive divergence.
+- ✅ **Indian Railways: Creating auto hubs and redesigning wagons for SUVs (Dec 2026)** – **Auto logistics +, Auto manufacturers +** – Kalyani Cast-Tech (Gati Shakti terminal, ICD, wagon RDSO), Pitti (traction motor/railway 27%), Simplex (bogie castings), Steelcast (railroads 90% revenue drivers).
+- ◐ **Finance Ministry: New used vehicle rules, Vahan tracking mandatory (Dec 2026)** – **Used vehicle dealers, Auto sector -** – Not directly addressed; potential aftermarket impact (Suprajit aftermarket modest, SJS consumer segment softened).
+
+## What to watch next quarter
+- **Commodity price trajectory** – Aluminium/steel/copper/rubber direction (ASK, Alicon, Endurance, Apollo, JK Tyre, Ceat, Sterling, Carraro) and pass-through closure (MSWIL, Sundram, Schaeffler, Varroc, Tenneco).
+- **H2 demand sustainability** – Festive/wedding season, GST 2.0 base effect, monsoon impact on tractor/rural (Hero, Bajaj, TVS read-acrosss; Kirloskar, Pritika, MM Forgings, Steel Strips).
+- **EV adoption inflection** – 2W EV penetration (currently ~11%), 4W EV nominations converting to revenue (Sona BLW, UNO Minda, Endurance, Suprajit, ASK, Triton).
+- **Export order conversion** – US/NA strength vs Europe weakness (Rolex Rings, Ramkrishna, Uniparts vs Bharat Forge, Alicon, Varroc, Tenneco).
+- **Capex execution & new plant SOPs** – Baramati (Bharat Forge Q1 FY28), Hosur greenfield (UNO Minda), Pune (Alicon Apr 2027), Sambhajinagar (Steel Strips), CCL (Ratnaveer Dec 2026), Fondalpress (Endurance), Sansera ADS/defense/semiconductor.
+- **Margin recovery** – EBITDA margin inflection Q3/Q4 (Endurance, UNO Minda, Sona BLW, Schaeffler, Gabriel, SKF India, Suprajit, Triton).
+- **Non-auto revenue ramp** – Aerospace/defense/data center/semiconductor/electronics (Bharat Forge, Sansera, Samvardhana, Pitti, Ratnaveer, Steelcast, NRB, Kalyani Cast-Tech).
+- **Geopolitical / freight / currency** – West Asia conflict, shipping costs, rupee depreciation (Apollo, JK Tyre, Ceat, Pricol, Sterling, Carraro, Tenneco, Schaeffler).
+- **Regulatory catalysts** – 2W ABS mandate (2028), Bharat NCAP 2.0, scrapping policy, PLI disbursements (Triton, Endurance, Suprajit, Exide, Ratnaveer, Sansera).
+
+## Bullish vs cautious
+| Company | Tone | Key reason |
+|---------|------|------------|
+| ASK Automotive | Positive | Highest-ever quarterly revenue/EBITDA/PAT; HPDC alloy wheels commercial; ALPS 69% YoY |
+| Alicon Castalloy | Positive | Record revenue ₹652 cr; CV market share 13%→23%; hybrid order win; 12-15% adjusted growth |
+| Apollo Tyres | Mixed | 16% consolidated revenue growth (16-qtr high); margins 10.7% on 25% RM inflation; Europe restructuring |
+| Automotive Axles | Positive | Strongest ever Q2 revenue; 67% YoY EPS; market crossing 500k units; capacity expansion |
+| Balkrishna Industries | Mixed | 49% revenue growth; margins 18.24% on RM/freight inflation; Pirelli PCR tie-up |
+| Bharat Forge | Positive | Record standalone revenue +30%; defense/aero/semi order book; ₹5,000 cr/qtr target FY28 |
+| Bosch | Mixed | 28% revenue growth; RBIC consolidation; cautious H2 on inflation/monsoon/rates |
+| Carraro India | Cautious | 15% H1 revenue growth; margins contracted on commodity/conversion costs lag |
+| Ceat | Positive | Record revenue ₹4,157 cr; 21% volume growth; CAMSO integration; capacity expansion |
+| Craftsman Automation | Positive | Strong order book (Heavy HP engine $100M peak); aluminium capacity; Sunbeam turnaround |
+| DIVGI TorqTransfer | Positive | 68% revenue growth; Indonesia 4x4 program; EV transmission recovery; FY27 >₹500 cr target |
+| Dhoot Transmission | Positive | 60% revenue growth; EV 108% YoY; net cash ₹900 cr; raised guidance 40-45% |
+| Endurance Technologies | Positive | 33% consolidated growth; 4W/EV/non-auto order wins; margin recovery expected Q3 |
+| Exide Industries | Positive | 20% revenue growth; 270bps margin expansion; 6 GWh Li-ion commissioned; debt-free |
+| Fiem Industries | Positive | Record quarter 31% revenue growth; EV/LED tailwinds; capex raised to ₹150 cr |
+| Gabriel India | Positive | 23% revenue growth; FORVIA seating JV; ADAS pipeline; Vision 2030 ₹50k cr |
+| Gala Precision | Positive | 31% revenue growth; Chennai ramp-up 70% utilization; renewable/industrial demand |
+| Happy Forgings | Positive | 33% revenue growth; ₹500 cr milestone; data center ₹300 cr/annum orders; ₹500 cr new capex |
+| Harsha Engineers | Positive | 23% H1 consolidated growth; India strong; Romania downsizing; CCL project |
+| INDO-MIM | Positive | Strong H1; deleveraging (D/E 0.27); aerospace/IGT/humanoid/satellite pipeline |
+| JK Tyre | Positive | Record revenue ₹4,850 cr; 32% domestic volume growth; Tornel turnaround |
+| Lumax Auto Technologies | Positive | 35% revenue growth; raised guidance 20-25%; BCM launch; Mechatronics plant ₹150 cr |
+| Lumax Industries | Positive | 33% revenue growth; raised guidance 25%+; double-digit EBITDA target H2 |
+| Minda Corporation | Positive | 43% revenue growth; 69% PAT; ₹2,000 cr quarterly milestone; ECMS display module |
+| Motherson Sumi Wiring | Positive | 47% revenue growth; greenfields optimal utilization; EV 10% revenue |
+| NRB Bearings | Positive | 18.8% revenue growth; 18.2% EBITDA margin; CV/industrial/export broad-based |
+| Pricol | Cautious | 35% revenue growth; severe input cost headwinds (PCB, memory, forex, labor) |
+| Ramkrishna Forgings | Positive | 55% revenue growth; 18.2% EBITDA margin; ₹673 cr orders (52% export); railway wheels JV |
+| Rico Auto | Negative | "Worst quarter"; ₹40 cr air freight losses; PAT negative; Q4 recovery promised |
+| Rolex Rings | Positive | Strongest quarter ever; 43% revenue growth; 24.2% EBITDA margin; debt-free |
+| Samvardhana Motherson | Positive | Record revenue ₹38,280 cr; USD 106 bn booked business; leverage 0.8x; non-auto 60% capex |
+| S.J.S. Enterprises | Positive | Record revenue/EBITDA/PAT margins (31%/20.6%); premiumization; exports 45.8% H1 growth |
+| Sansera Engineering | Positive | Record revenue/EBITDA; 19.4% margin; ADS backlog ₹58.7 bn (+32% QoQ); capex ₹800 cr |
+| Schaeffler India | Mixed | Record revenue ₹3,005 cr; working capital expansion; input cost lag; free cash flow ₹41 cr |
+| Sona BLW | Positive | Record revenue/EBITDA/PAT/FCF; BEV 51% auto sales; Deming Prize; net cash ₹1,400-1,500 cr |
+| Steel Strips Wheels | Positive | Strongest quarter ever; 61% revenue growth; 107% EBITDA growth; ₹1,400 cr greenfield |
+| Sundram Fasteners | Positive | 30% revenue growth; exports 57% YoY; H2 margin expansion expected |
+| Suprajit Engineering | Positive | 22% H1 revenue growth; 40% EBITDA growth; GCM/ICM/PLE margin recovery |
+| Tenneco Clean Air | Positive | 32% VAR growth; market share gains; order book >100% FY2030 target; non-indexed commodity pressure |
+| Timken India | Positive | 25.4% revenue growth; margin expansion; rail/export momentum; Bharuch ramp-up |
+| UNO Minda | Positive | Record revenue ₹6,655 cr (+38%); PAT ₹420 cr (+38%); 11% EBITDA margin; ₹5,200 cr pipeline |
+| Varroc Engineering | Positive | 33.6% revenue growth; EV 130% YoY; overseas +104%; Forsee Power JV; commodity under-recovery |
+| ZF CVCS India | Positive | 30.7% revenue growth; domestic CV >6T +47.7%; ESC nominations; content/vehicle +30% target |
+
+## Company one-liners
+- **ASK Automotive** – Highest-ever quarter with 29.5% net revenue growth; HPDC alloy wheels commercial Aug 2026; ALPS 69% YoY; exports >₹180 cr FY27 target.
+- **Alicon Castalloy** – Record ₹652 cr revenue; CV cylinder head share 13%→23%; hybrid order win; Pune plant Apr 2027; 12-15% adjusted growth.
+- **Apollo Tyres** – 16% consolidated growth (16-qtr high); India +26%; Europe restructuring on track; RM +25% YoY compressing margins to 10.7%.
+- **Automotive Axles** – Strongest Q2 ever; 67% YoY EPS; industry crossing 500k units; ₹120 cr capex completing.
+- **Balkrishna Industries** – 49% revenue growth; margins 18.24% on RM/freight; Pirelli PCR tie-up Phase 1 CY2027; Vision 2030 on track.
+- **Bharat Forge** – Record standalone +30%; defense ₹10,950 cr order book; aerospace USD 100-120 mn; semiconductor double-digit USD mn; Baramati ₹1,300 cr.
+- **Bosch** – 28% revenue growth; RBIC consolidated; world-first CNG direct injection; cautious H2 on macro; JVs TACO/TSF FY28.
+- **Carraro India** – 15% H1 growth; domestic +30% on 4WD tractor adoption; margins hit by commodity/conversion cost lag; FY27 10-15% growth.
+- **Ceat** – Record ₹4,157 cr revenue; 21% volume growth; CAMSO integration; Chennai ₹1,314 cr capex; 1-1.5% margin headwind Q4.
+- **Craftsman Automation** – Heavy HP engine 5 of 6 customers; $100M peak FY30; aluminium capacity expanding; Sunbeam mid-teens EBITDA target; ₹1,600-1,700 cr capex.
+- **DIVGI TorqTransfer** – 68% revenue growth; Indonesia 4x4 program; EV transmission recovery; FY27 >₹500 cr target; Rs 1,000 cr FY30 aspiration.
+- **Dhoot Transmission** – 60% revenue growth; EV 108% YoY (31% of sales); net cash ₹900 cr; raised guidance 40-45%; 5 new plants in 12 months.
+- **Endurance Technologies** – 33% consolidated growth; 4W casting/brakes/suspension/driveshaft SOPs; battery pack 2W/4W; non-auto ₹250→₹650 cr; capex ₹1,250 cr.
+- **Exide Industries** – 20% revenue growth; 270bps margin expansion; 6 GWh Li-ion commissioned; NMC revenue Q4; LFP started Oct; debt-free.
+- **Fiem Industries** – Record quarter 31% growth; TVS +50%, Hero 2x, Honda +20%; EV sales 2x; capex raised to ₹150 cr.
+- **Gabriel India** – 23% revenue growth; FORVIA seating JV (50%-1 share); HL Mando/Klemove; Vision 2030 ₹50k cr; ₹1,000 cr NCDs.
+- **Gala Precision** – 31% revenue growth; Chennai 70% utilization FY27; renewable 42% mix; electrolyzer ₹2 cr FY27→₹40-50 cr 2-3 yr.
+- **Happy Forgings** – 33% growth to ₹501 cr; data center ₹300 cr/annum to 2033; ₹500 cr new capex (70% machining); 4,000-ton press North America PV.
+- **Harsha Engineers** – 23% H1 consolidated growth; India Engineering +24% YoY; Romania downsizing; Advantek/China capex on track.
+- **INDO-MIM** – Strong H1; D/E 0.27; aerospace/IGT/humanoid/satellite pipeline; iron powder 3,000 TPA; Europe M&A $20-50M.
+- **JK Tyre** – Record ₹4,850 cr revenue; domestic volume +32%; Tornel turnaround; RM +30% 6-month cumulative; capex ₹1,200-1,300 cr.
+- **Lumax Auto Technologies** – 35% growth; raised guidance 20-25% (~₹6,000 cr); BCM SOP July; Mechatronics plant ₹150 cr; Greenfuel Nashik SOP Q3.
+- **Lumax Industries** – 33% growth; raised guidance 25%+; double-digit EBITDA H2; wallet share gains Maruti/HMSI/Toyota/Suzuki 2W.
+- **Minda Corporation** – 43% growth; ₹2,189 cr quarterly milestone; EV 10% standalone/15% group; ECMS display module ₹200 cr; credit upgrade AA.
+- **Motherson Sumi Wiring** – 47% growth; greenfields optimal utilization; EV 10% revenue; copper/wage pass-through lag; capex ₹200 cr.
+- **NRB Bearings** – 18.8% growth; 18.2% EBITDA margin; CV +47%, industrial +48%, export +16%; Unitec JV Aurangabad Apr 2027.
+- **Pricol** – 35% growth to ₹1,334 cr; severe input cost headwinds (PCB, memory, forex, labor); demerger operational Apr 2027.
+- **Ramkrishna Forgings** – 55% growth; 18.2% EBITDA margin; ₹673 cr orders (52% export); casting breakthrough NA LV; railway wheels JV inspection; debt reduction ₹126 cr H1.
+- **Rico Auto** – "Worst quarter"; ₹40 cr air freight losses; PAT negative; Q4 recovery promised; FY27 >₹3,200 cr target.
+- **Rolex Rings** – Strongest quarter ever; 43% growth; 24.2% EBITDA margin; auto comp 54% sales; US 2x; debt-free; buyback ₹180 cr.
+- **Samvardhana Motherson** – Record ₹38,280 cr; USD 106 bn booked business; Autoelectric/Yutaka integrated; non-auto 60% capex; leverage 0.8x.
+- **S.J.S. Enterprises** – Record margins 31% EBITDA/20.6% PAT; premiumization; exports +45.8% H1; chrome plating ₹500 cr potential; displays FY28.
+- **Sansera Engineering** – Record revenue/EBITDA; 19.4% margin; ADS backlog ₹58.7 bn (+32% QoQ); Safran win; defense Q3; semiconductor 2nd customer Q3; capex ₹800 cr.
+- **Schaeffler India** – Record ₹3,005 cr revenue; working capital 19% sales; input cost lag 50% recovered; free cash flow ₹41 cr; localization 80%→85%.
+- **Sona BLW** – Record revenue/EBITDA/PAT/FCF; BEV 51% auto sales; traction/suspension motors ₹1,400 cr run-rate; Deming Prize; net cash ₹1,400-1,500 cr.
+- **Steel Strips Wheels** – Strongest quarter ever; 61% growth; 107% EBITDA growth; alloy wheels 45% revenue; ₹1,400 cr Sambhajinagar greenfield.
+- **Sundram Fasteners** – 30% growth; exports 57% YoY; H2 margin expansion expected; Stellantis EV ₹150-175 cr FY27; wind ₹500 cr target.
+- **Suprajit Engineering** – 22% H1 growth; 40% EBITDA growth; GCM/ICM/PLE margin recovery; SED +50%; TFT cluster Ultraviolette; capex ₹200 cr.
+- **Tenneco Clean Air** – 32% VAR growth; market share gains (CV clean air 59%, PV suspension 55%); order book >100% FY2030; non-indexed commodity pressure.
+- **Timken India** – 25.4% growth; margin expansion; rail +60% export; Bharuch 60%→70-75%; GGB plain bearing localization; rail tender delayed.
+- **UNO Minda** – Record ₹6,655 cr (+38%); PAT ₹420 cr (+38%); 11% EBITDA margin; casting +57%; green mobility +102%; ₹5,200 cr pipeline.
+- **Varroc Engineering** – 33.6% growth; EV 130% YoY (19% revenue); overseas +104%; Forsee Power JV (45%+6%); Italy restructuring; commodity under-recovery.
+- **ZF CVCS India** – 30.7% growth; domestic CV >6T +47.7%; ESC nominations 3 OEMs; content/vehicle +30% target; 7 new lines Q2.
+
+
+*Based on: ASK Automotive Ltd, Alicon Castalloy Ltd, Apollo Tyres Ltd, Automotive Axles Ltd, Balkrishna Industries Ltd-$, Belrise Industries Ltd, Bharat Forge Ltd, Bosch Ltd, Carraro India Ltd, Ceat Ltd, Craftsman Automation Ltd, DIVGI TORQTRANSFER SYSTEMS Ltd, Dhoot Transmission Ltd, Electrosteel Castings Ltd, Emmforce Autotech Ltd, Endurance Technologies Ltd, Exide Industries Ltd, Fiem Industries Ltd, Frontier Springs Ltd, GRP Ltd, Gabriel India Ltd-$, Gala Precision Engineering Ltd, Happy Forgings Ltd, Harsha Engineers International Ltd, Horizon Reclaim (India) Ltd, INDO SMC Ltd, INDO-MIM Ltd, JK Tyre & Industries Ltd, Kalyani Cast-Tech Ltd, Kalyani Forge Ltd, Kirloskar Ferrous Industries Ltd, Kross Ltd, LAPL Automotive Ltd, Liotech Industries Ltd, Lumax Auto Technologies Ltd, Lumax Industries Ltd, MM Forgings Ltd-$, Maiden Forgings Ltd, Mayur Uniquoters Ltd-$, Menon Bearings Ltd-$, Minda Corporation Ltd, Motherson Sumi Wiring India Ltd, NDR Auto Components Ltd, NRB Bearings Ltd, PPAP Automotive Ltd, Permanent Magnets Ltd-$, Pitti Engineering Ltd-$, Precision Camshafts Ltd, Pricol Ltd, Pritika Auto Industries Ltd, RACL Geartech Ltd, Rajratan Global Wire Ltd, Ramkrishna Forgings Ltd, Ratnaveer Precision Engineering Ltd, Rico Auto Industries Ltd, Rolex Rings Ltd, S.J.S. Enterprises Ltd, SKF India (Industrial) Ltd, SKF India Ltd, SPR Auto Technologies Ltd, Samvardhana Motherson International Ltd, Sandhar Technologies Ltd, Sansera Engineering Ltd, Schaeffler India Ltd, Sedemac Mechatronics Ltd, Sharda Motor Industries Ltd, Shivalik Bimetal Controls Ltd, Simplex Castings Ltd, Sona BLW Precision Forgings Ltd, Steel Strips Wheels Ltd-$, Steelcast Ltd, Sterling Tools Ltd-$, Sundram Fasteners Ltd, Suprajit Engineering Ltd-$, Swastika Castal Ltd, Synergy Green Industries Ltd, Talbros Automotive Components Ltd, Tenneco Clean Air India Ltd, Timken India Ltd, Tinna Rubber and Infrastructure Ltd, Triton Valves Ltd, UNO Minda Ltd-$, Uniparts India Ltd, Varroc Engineering Ltd, ZF Commercial Vehicle Control Systems India Ltd*
