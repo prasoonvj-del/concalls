@@ -1,0 +1,265 @@
+[
+ {
+  "company": "HFCL Ltd",
+  "quarter": "Q2 FY27",
+  "chars": 38850,
+  "gemini": {
+   "words": 1426,
+   "sections": 13,
+   "unverified": 4,
+   "unit_slips": 0,
+   "bad": [
+    "120",
+    "73",
+    "1,600",
+    "834"
+   ],
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "~z-ai/glm-latest:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "nvidia/nemotron-3.5-lightning:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b": {
+   "words": 1429,
+   "sections": 12,
+   "unverified": 1,
+   "unit_slips": 0,
+   "bad": [
+    "120"
+   ],
+   "secs": 162,
+   "ok": true
+  },
+  "moonshotai/kimi-k3.1-pro": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (504)). Try again in a while, or switch to Groq (see README).",
+   "secs": 302
+  },
+  "z-ai/glm-5.3-flash": {
+   "words": 1656,
+   "sections": 12,
+   "unverified": 2,
+   "unit_slips": 0,
+   "bad": [
+    "120",
+    "73"
+   ],
+   "secs": 272,
+   "ok": true
+  },
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
+   "words": 928,
+   "sections": 10,
+   "unverified": 1,
+   "unit_slips": 0,
+   "bad": [
+    "120"
+   ],
+   "secs": 107,
+   "ok": true
+  }
+ },
+ {
+  "company": "Hindustan Foods Ltd",
+  "quarter": "Q2 FY27",
+  "chars": 166777,
+  "gemini": {
+   "words": 1684,
+   "sections": 11,
+   "unverified": 1,
+   "unit_slips": 0,
+   "bad": [
+    "2.25"
+   ],
+   "model": "nvidia/nemotron-3-ultra-550b-a55b"
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "~z-ai/glm-latest:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "nvidia/nemotron-3.5-lightning:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b": {
+   "words": 1611,
+   "sections": 12,
+   "unverified": 0,
+   "unit_slips": 0,
+   "bad": [],
+   "secs": 133,
+   "ok": true
+  },
+  "moonshotai/kimi-k3.1-pro": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (504)). Try again in a while, or switch to Groq (see README).",
+   "secs": 302
+  },
+  "z-ai/glm-5.3-flash": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (504)). Try again in a while, or switch to Groq (see README).",
+   "secs": 302
+  },
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
+   "ok": false,
+   "err": "FAILED: The AI returned an empty answer (possibly a safety block).",
+   "secs": 173
+  }
+ },
+ {
+  "company": "Chemplast Sanmar Ltd",
+  "quarter": "Q2 FY27",
+  "chars": 44559,
+  "gemini": {
+   "words": 1222,
+   "sections": 13,
+   "unverified": 2,
+   "unit_slips": 0,
+   "bad": [
+    "8,450",
+    "800"
+   ],
+   "model": "nvidia/nemotron-3-ultra-550b-a55b"
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "~z-ai/glm-latest:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "nvidia/nemotron-3.5-lightning:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b": {
+   "words": 1256,
+   "sections": 12,
+   "unverified": 1,
+   "unit_slips": 0,
+   "bad": [
+    "8,450"
+   ],
+   "secs": 122,
+   "ok": true
+  },
+  "moonshotai/kimi-k3.1-pro": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (504)). Try again in a while, or switch to Groq (see README).",
+   "secs": 302
+  },
+  "z-ai/glm-5.3-flash": {
+   "words": 1557,
+   "sections": 11,
+   "unverified": 2,
+   "unit_slips": 0,
+   "bad": [
+    "8,450",
+    "800"
+   ],
+   "secs": 300,
+   "ok": true
+  },
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
+   "ok": false,
+   "err": "FAILED: The AI returned an empty answer (possibly a safety block).",
+   "secs": 146
+  }
+ },
+ {
+  "company": "Fortis Healthcare Ltd",
+  "quarter": "Q2 FY27",
+  "chars": 41936,
+  "gemini": {
+   "words": 1269,
+   "sections": 13,
+   "unverified": 3,
+   "unit_slips": 0,
+   "bad": [
+    "110",
+    "2,188",
+    "35.4"
+   ],
+   "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "~z-ai/glm-latest:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "nvidia/nemotron-3.5-lightning:free": {
+   "ok": false,
+   "err": "FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.",
+   "secs": 0
+  },
+  "nvidia/nemotron-3-ultra-550b-a55b": {
+   "words": 1092,
+   "sections": 12,
+   "unverified": 2,
+   "unit_slips": 0,
+   "bad": [
+    "110",
+    "2,188"
+   ],
+   "secs": 144,
+   "ok": true
+  },
+  "moonshotai/kimi-k3.1-pro": {
+   "ok": false,
+   "err": "FAILED: The AI service is overloaded right now (overloaded (504)). Try again in a while, or switch to Groq (see README).",
+   "secs": 302
+  },
+  "z-ai/glm-5.3-flash": {
+   "words": 1425,
+   "sections": 12,
+   "unverified": 1,
+   "unit_slips": 0,
+   "bad": [
+    "35.4"
+   ],
+   "secs": 288,
+   "ok": true
+  },
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
+   "words": 1266,
+   "sections": 13,
+   "unverified": 3,
+   "unit_slips": 0,
+   "bad": [
+    "110",
+    "2,188",
+    "35.4"
+   ],
+   "secs": 83,
+   "ok": true
+  }
+ }
+]

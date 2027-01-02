@@ -1,0 +1,1 @@
+FAILED: Today's free AI limit is used up. Everything done so far is saved - run again tomorrow and it continues where it stopped.
