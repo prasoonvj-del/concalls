@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="verify-v1" content="NbzPFLmaYuwVem/ymz4x/gnsDk2Lc+BC9g6BYOIw/Ek=">
+<meta name="author" content="Westmetall GmbH &amp; Co. KG">
+<meta name="generator" content="depage-cms v2.8.0">
+<meta name="keywords" content="Westmetall, Metall, NE-Metall, metals, non-ferrous-metals, Kupfer, Zinn, Zink, Messing, Nickel, Blei, NE-Metallschrott, Schrott, Recycling, Metall-Recycling, Wuppertal, copper">
+<meta name="description" content="">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" type="text/css" href="../lib/global/css/global.css?20200916145156">
+<link rel="stylesheet" type="text/css" media="print" href="../lib/global/css/print.css?20200908144001">
+<script type="text/javascript" defer src="../lib/global/js/global.min.js?20211018110944"></script><link rel="shortcut icon" type="image/vnd.microsoft.icon" href="../lib/global/favicon.ico">
+<link rel="icon" type="image/png" href="../lib/global/favicon.png">
+<meta name="robots" content="index, follow">
+<title>westmetall . market data . prices/lme stocks . copper, tin, lead, zinc, aluminium, nickel, gold, fine silver</title>
+</head>
+<body>
+<div id="header">
+<div id="middle"><a href="#navigation" class="hidden">Westmetall Navigation</a></div>
+<div id="logo">
+<div class="line top"></div>
+<a href="../en/westmetall.html"><img alt="Westmetall" src="../lib/global/westmetall_logo.png"></a><span class="slogan">aktuell | flexibel | zuverlässig</span>
+</div>
+</div>
+<div id="content"><div class="section">
+<div id="mainheadline"><h1>Market data</h1></div><table class="marginalia extended-head">
+<thead>
+<tr>
+<th class="text">Official LME-Prices in US Dollar</th>
+<th class="number">28. December 2026</th>
+<th class="last number"></th>
+<th class="last transparent"></th>
+</tr>
+<tr>
+<td class="measure">in US Dollar per ton</td>
+<td class="number highlighted">Settlement Kasse</td>
+<td class="last number highlighted">3 months</td>
+<td class="last transparent">
+<span>Chart</span>
+<span>Table</span>
+<span>Average</span>
+</td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Cu_cash" class="block">
+Copper </a>
+</td>
+<td>
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Cu_cash" class="block">
+- </a>
+</td>
+<td class="last">
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Cu_cash" class="block">
+- </a>
+</td>
+<td class="last transparent">
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Cu_cash">
+<span class="button"><img src="../lib/global/icon_diagram.png" title="Chart"></span>
+</a>
+<a href="https://www.westmetall.com/en/markdaten.php?action=table&amp;field=LME_Cu_cash">
+<span class="button"><img src="../lib/global/icon_table.png" title="Table"></span>
+</a>
+<a href="https://www.westmetall.com/en/markdaten.php?action=averages&amp;field=LME_Cu_cash">
+<span class="button"><img src="../lib/global/icon_table_average.png" title="Average"></span>
+</a>
+</td>
+</tr>
+<tr>
+<td>
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Sn_cash" class="block">
+Tin </a>
+</td>
+<td>
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Sn_cash" class="block">
+- </a>
+</td>
+<td class="last">
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Sn_cash" class="block">
+- </a>
+</td>
+<td class="last transparent">
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Sn_cash">
+<span class="button"><img src="../lib/global/icon_diagram.png" title="Chart"></span>
+</a>
+<a href="https://www.westmetall.com/en/markdaten.php?action=table&amp;field=LME_Sn_cash">
+<span class="button"><img src="../lib/global/icon_table.png" title="Table"></span>
+</a>
+<a href="https://www.westmetall.com/en/markdaten.php?action=averages&amp;field=LME_Sn_cash">
+<span class="button"><img src="../lib/global/icon_table_average.png" title="Average"></span>
+</a>
+</td>
+</tr>
+<tr>
+<td>
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Pb_cash" class="block">
+Lead </a>
+</td>
+<td>
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Pb_cash" class="block">
+- </a>
+</td>
+<td class="last">
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Pb_cash" class="block">
+- </a>
+</td>
+<td class="last transparent">
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Pb_cash">
+<span class="button"><img src="../lib/global/icon_diagram.png" title="Chart"></span>
+</a>
+<a href="https://www.westmetall.com/en/markdaten.php?action=table&amp;field=LME_Pb_cash">
+<span class="button"><img src="../lib/global/icon_table.png" title="Table"></span>
+</a>
+<a href="https://www.westmetall.com/en/markdaten.php?action=averages&amp;field=LME_Pb_cash">
+<span class="button"><img src="../lib/global/icon_table_average.png" title="Average"></span>
+</a>
+</td>
+</tr>
+<tr>
+<td>
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Zn_cash" class="block">
+Zinc </a>
+</td>
+<td>
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Zn_cash" class="block">
+- </a>
+</td>
+<td class="last">
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Zn_cash" class="block">
+- </a>
+</td>
+<td class="last transparent">
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Zn_cash">
+<span class="button"><img src="../lib/global/icon_diagram.png" title="Chart"></span>
+</a>
+<a href="https://www.westmetall.com/en/markdaten.php?action=table&amp;field=LME_Zn_cash">
+<span class="button"><img src="../lib/global/icon_table.png" title="Table"></span>
+</a>
+<a href="https://www.westmetall.com/en/markdaten.php?action=averages&amp;field=LME_Zn_cash">
+<span class="button"><img src="../lib/global/icon_table_average.png" title="Average"></span>
+</a>
+</td>
+</tr>
+<tr>
+<td>
+<a href="https://www.westmetall.com/en/markdaten.php?action=diagram&amp;field=LME_Al_cash" class="block">
+Aluminium </a>
+</td>
+<td>
+<a href="https://www.westmeta

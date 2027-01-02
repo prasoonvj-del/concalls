@@ -1,0 +1,53 @@
+{
+ "Personal Finance": {
+  "fix": [],
+  "good": 0,
+  "seen": [
+   "12-15 09:13 uses 11 of 141 stories"
+  ]
+ },
+ "Oil & Gas": {
+  "fix": [],
+  "good": 0,
+  "seen": [
+   "12-15 17:10 uses 0 of 70 stories"
+  ]
+ },
+ "Economy & Policy": {
+  "fix": [],
+  "good": 0,
+  "seen": [
+   "12-16 00:13 uses 14 of 201 stories",
+   "12-16 05:18 uses 15 of 217 stories",
+   "12-18 05:05 uses 11 of 163 stories"
+  ]
+ },
+ "Markets & Flows": {
+  "fix": [],
+  "good": 0,
+  "seen": [
+   "12-17 01:56 uses 8 of 121 stories",
+   "12-22 22:04 uses 6 of 99 stories",
+   "12-30 05:08 uses 10 of 127 stories"
+  ]
+ },
+ "Global Markets & Macro": {
+  "fix": [],
+  "good": 0,
+  "seen": [
+   "12-17 21:19 uses 15 of 218 stories",
+   "12-22 22:03 uses 18 of 236 stories",
+   "12-24 13:51 uses 15 of 197 stories",
+   "12-30 13:56 uses 12 of 191 stories",
+   "12-31 16:50 uses 15 of 201 stories"
+  ]
+ },
+ "Services & Others": {
+  "fix": [],
+  "good": 0,
+  "seen": [
+   "12-31 00:14 uses 6 of 102 stories",
+   "12-31 08:57 uses 6 of 128 stories"
+  ]
+ }
+}
